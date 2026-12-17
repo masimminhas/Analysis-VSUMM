@@ -1,0 +1,47 @@
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fmea" as fmea
+import "http://edu.kit.sdq/dsis/metamodels/raaml/hara" as hara
+
+reactions: fmea2haraCompute
+in reaction to changes in fmea
+execute actions in hara
+
+// =====================================================================
+// Cross-Analysis: FMEA RPN -> HARA ASIL Reassessment
+//   RPN > 300 -> ASIL D | RPN > 200 -> C | RPN > 100 -> B
+//   RPN > 50  -> ASIL A | RPN <= 50 -> QM
+//
+// Uses EMF eSet reflective API to set enum values since the
+// reactions DSL cannot directly reference generated Java enum constants.
+// =====================================================================
+
+reaction RPNValueChanged {
+    after attribute replaced at fmea::RPNCalculation[RPN]
+    call reassessASILFromRPN(affectedEObject)
+}
+
+routine reassessASILFromRPN(fmea::RPNCalculation rpnCalc) {
+    match {
+        val asilAssignment = retrieve hara::ASILAssignment corresponding to rpnCalc
+    }
+    update {
+        val rpn = rpnCalc.RPN
+        val asilFeature = asilAssignment.eClass().getEStructuralFeature("ASIL")
+        val asilEnum = asilFeature.getEType()
+
+        var String asilName = "QM"
+        if (rpn > 300.0) {
+            asilName = "D"
+        } else if (rpn > 200.0) {
+            asilName = "C"
+        } else if (rpn > 100.0) {
+            asilName = "B"
+        } else if (rpn > 50.0) {
+            asilName = "A"
+        }
+
+        val asilLiteral = (asilEnum as org.eclipse.emf.ecore.EEnum).getEEnumLiteral(asilName)
+        asilAssignment.eSet(asilFeature, asilLiteral.instance)
+        println(">>> [FMEA->HARA] RPN=" + rpn + " => ASIL=" + asilName)
+    }
+}

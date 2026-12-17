@@ -1,0 +1,146 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import tools.vitruv.methodologisttemplate.fta.FtaDedup
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/stpa" as stpa
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fta" as fta
+
+reactions: stpa2ftaUCA
+in reaction to changes in stpa
+execute actions in fta
+
+// =====================================================================
+// STPA UCA → FTA IntermediateEvent
+// Each unsafe control action in STPA corresponds to an intermediate
+// event in FTA. STPA causal factors become FTA basic events.
+// This links the control-theoretic view to the probabilistic view.
+// =====================================================================
+
+reaction UCACreatedForFta {
+    after element stpa::UndesiredControlAction inserted as root
+    call handleUCAForFta(newValue)
+}
+
+routine handleUCAForFta(stpa::UndesiredControlAction uca) {
+    match {
+        require absence of fta::IntermediateEvent corresponding to uca
+    }
+    update {
+        val String userMsg = "UCA '" + uca.name + "' identified. Create FTA IntermediateEvent?"
+        val String[] selections = #[
+            "Create FTA IntermediateEvent for this UCA.",
+            "Do not create FTA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            // Auto-derived malfunction UCAs (UCA_<component>_Malfunction) fold
+            // into the component's canonical FTA event (order-independent, via
+            // FtaDedup). Hand-authored UCAs (UCA1_...) keep their own event.
+            if (FtaDedup.isMalfunctionUca(uca.name)) {
+                val comp = FtaDedup.baseName(uca.name)
+                if (FtaDedup.has(comp)) {
+                    linkFtaEventForUCA(uca)
+                } else {
+                    createCanonicalFtaEventForUCA(uca)
+                }
+            } else {
+                createFtaEventForUCA(uca)
+            }
+        }
+    }
+}
+
+// Reuse path: fold an auto-derived malfunction UCA into the component canonical.
+routine linkFtaEventForUCA(stpa::UndesiredControlAction uca) {
+    match {
+        require absence of fta::Event corresponding to uca
+    }
+    update {
+        val comp = FtaDedup.baseName(uca.name)
+        val canonical = FtaDedup.get(comp)
+        if (canonical !== null) {
+            println(">>> [STPA→FTA] Reusing canonical FTA event '" + canonical.name + "' for UCA: " + uca.name)
+            canonical.description = canonical.description + " | STPA-UCA: " + uca.name
+            addCorrespondenceBetween(uca, canonical)
+        }
+    }
+}
+
+// First reaction to fire for this component: create + register the canonical.
+routine createCanonicalFtaEventForUCA(stpa::UndesiredControlAction uca) {
+    match {
+        require absence of fta::Event corresponding to uca
+    }
+    create {
+        val event = new fta::IntermediateEvent
+    }
+    update {
+        val comp = FtaDedup.baseName(uca.name)
+        println(">>> [STPA→FTA] Creating canonical FTA event for component: " + comp)
+        event.name = comp + "_Failure"
+        event.description = "Component failure: " + comp + " | STPA-UCA: " + uca.name
+        persistProjectRelative(uca, event, new File("").toString() + "interanalysis.fta")
+        addCorrespondenceBetween(uca, event)
+        FtaDedup.put(comp, event)
+    }
+}
+
+// Hand-authored UCA: keep a dedicated FTA event (not a component-failure node).
+routine createFtaEventForUCA(stpa::UndesiredControlAction uca) {
+    match {
+        require absence of fta::Event corresponding to uca
+    }
+    create {
+        val event = new fta::IntermediateEvent
+    }
+    update {
+        println(">>> [STPA→FTA] Creating IntermediateEvent for UCA: " + uca.name)
+        event.name = uca.name + "_Event"
+        event.description = "FTA event for unsafe control action: " + uca.description
+        persistProjectRelative(uca, event, new File("").toString() + "interanalysis.fta")
+        addCorrespondenceBetween(uca, event)
+    }
+}
+
+// STPA Loss → FTA TopEvent
+reaction LossCreatedForFta {
+    after element stpa::Loss inserted as root
+    call handleLossForFta(newValue)
+}
+
+routine handleLossForFta(stpa::Loss loss) {
+    match {
+        require absence of fta::TopEvent corresponding to loss
+    }
+    update {
+        val String userMsg = "Loss '" + loss.name + "' identified. Create FTA TopEvent?"
+        val String[] selections = #[
+            "Create FTA TopEvent for this loss.",
+            "Do not create FTA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createFtaTopEventForLoss(loss)
+        }
+    }
+}
+
+routine createFtaTopEventForLoss(stpa::Loss loss) {
+    match {
+        require absence of fta::TopEvent corresponding to loss
+    }
+    create {
+        val topEvent = new fta::TopEvent
+    }
+    update {
+        println(">>> [STPA→FTA] Creating TopEvent for Loss: " + loss.name)
+        topEvent.name = loss.name + "_TopEvent"
+        topEvent.description = "FTA top event preventing loss: " + loss.description
+        persistProjectRelative(loss, topEvent, new File("").toString() + "interanalysis.fta")
+        addCorrespondenceBetween(loss, topEvent)
+    }
+}

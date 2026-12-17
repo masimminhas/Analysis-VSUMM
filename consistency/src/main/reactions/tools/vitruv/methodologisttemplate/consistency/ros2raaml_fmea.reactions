@@ -1,0 +1,90 @@
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://vitruv.tools/methodologisttemplate/rosmetamodel" as ros
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fmea" as fmea
+
+reactions: ros2raamlFmea
+in reaction to changes in ros
+execute actions in fmea
+
+// =====================================================================
+// ROS Node -> RAAML FMEA Item (reverse of raaml_fmea2ros)
+// When a node is defined first in the implementation model, offer a
+// matching bottom-up failure analysis entry.
+// =====================================================================
+
+reaction ROSNodeInsertedForFmea {
+    after element ros::ROSNode inserted as root
+    call handleRosNodeForFmea(newValue)
+}
+
+routine handleRosNodeForFmea(ros::ROSNode node) {
+    match {
+        require absence of fmea::FMEAItem corresponding to node
+    }
+    update {
+        val String userMsg = "A ROS Node '" + node.name + "' was created. Create a corresponding FMEA Item?"
+        val String[] selections = #[
+            "Create an FMEA Item with the same name.",
+            "Do not create a corresponding FMEA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createFmeaItemFromRos(node)
+        }
+    }
+}
+
+routine createFmeaItemFromRos(ros::ROSNode node) {
+    match {
+        require absence of fmea::FMEAItem corresponding to node
+    }
+    create {
+        val item = new fmea::FMEAItem
+    }
+    update {
+        println(">>> [ROS→FMEA] Creating FMEAItem for ROS Node: " + node.name)
+        item.name = node.name
+        item.description = "FMEA item derived from ROS node " + node.name
+        persistProjectRelative(node, item, new File("").toString() + "example_from_ros_fmea.raaml")
+        addCorrespondenceBetween(node, item)
+    }
+}
+
+reaction ROSNodeRenamedForFmea {
+    after attribute replaced at ros::ROSNode[name]
+    call renameFmeaItemFromRos(affectedEObject)
+}
+
+routine renameFmeaItemFromRos(ros::ROSNode node) {
+    match {
+        val item = retrieve fmea::FMEAItem corresponding to node
+    }
+    update {
+        println(">>> [ROS→FMEA] Renaming FMEAItem to match ROS Node: " + node.name)
+        item.name = node.name
+    }
+}
+
+// ---------------------------------------------------------------------
+// Deletion (demo rehearsal 2026-11-07): mirrors the creation rule above, as
+// the Phase B delete rules do for the SysML chain. Without it the FMEA item
+// of a deleted node survives and has to be removed by name in the bridge.
+// ---------------------------------------------------------------------
+reaction ROSNodeDeletedForFmea {
+    after element ros::ROSNode deleted
+    call deleteFmeaItemOfNode(affectedEObject)
+}
+
+routine deleteFmeaItemOfNode(ros::ROSNode node) {
+    match {
+        val item = retrieve fmea::FMEAItem corresponding to node
+    }
+    update {
+        println(">>> [ROS->FMEA] Deleting " + item.name)
+        removeObject(item)
+        removeCorrespondenceBetween(item, node)
+    }
+}

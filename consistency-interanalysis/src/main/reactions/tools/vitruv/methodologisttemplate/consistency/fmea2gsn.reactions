@@ -1,0 +1,100 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fmea" as fmea
+import "http://edu.kit.sdq/dsis/metamodels/raaml/gsn" as gsn
+
+reactions: gsnEvidenceFromFmea
+in reaction to changes in fmea
+execute actions in gsn
+
+// =====================================================================
+// FMEA FMEAItem → GSN Goal + Solution (evidence)
+// Each FMEA item is risk-quantified by its Risk Priority Number.
+// The Goal carries the tolerable RPN (default 100). On RPN change
+// the Solution is re-tagged WITHIN_TARGET / EXCEEDS_TARGET so the
+// safety case reflects current FMEA findings.
+// =====================================================================
+
+reaction FMEAItemCreatedForGSN {
+    after element fmea::FMEAItem inserted as root
+    call handleFMEAItemForGSN(newValue)
+}
+
+routine handleFMEAItemForGSN(fmea::FMEAItem item) {
+    match {
+        require absence of gsn::Solution corresponding to item
+    }
+    update {
+        val String userMsg = "FMEA Item '" + item.name + "' created. Create GSN Goal + Solution as evidence?"
+        val String[] selections = #[
+            "Create a GSN Goal and Solution for this FMEA item.",
+            "Do not create GSN element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createGSNNodesForFMEAItem(item)
+        }
+    }
+}
+
+routine createGSNNodesForFMEAItem(fmea::FMEAItem item) {
+    match {
+        require absence of gsn::Solution corresponding to item
+    }
+    create {
+        val goal = new gsn::Goal
+        val solution = new gsn::Solution
+        val sb = new gsn::SupportedBy
+    }
+    update {
+        println(">>> [FMEA→GSN] Creating Goal + Solution for FMEAItem: " + item.name)
+        goal.name = "Goal: tolerable RPN for " + item.name
+        goal.nodeId = "G_FMEA_" + item.name
+        goal.evidenceType = "FMEA"
+        solution.nodeId = "Sn_FMEA_" + item.name
+        solution.description = "FMEA analysis result: RPN = " + item.RPN
+        if (item.RPN > goal.targetRpn) {
+            goal.status = "EXCEEDS_TARGET"
+            solution.name = "FMEA evidence: " + item.name + " [ACTION REQUIRED RPN=" + item.RPN + " > " + goal.targetRpn + "]"
+        } else {
+            goal.status = "WITHIN_TARGET"
+            solution.name = "FMEA evidence: " + item.name + " [ACCEPTABLE RPN=" + item.RPN + " ≤ " + goal.targetRpn + "]"
+        }
+        sb.name = "sb_" + goal.nodeId + "_" + solution.nodeId
+        sb.source = goal
+        sb.target = solution
+        persistProjectRelative(item, goal, new File("").toString() + "interanalysis.gsn")
+        persistProjectRelative(item, solution, new File("").toString() + "interanalysis.gsn")
+        persistProjectRelative(item, sb, new File("").toString() + "interanalysis.gsn")
+        addCorrespondenceBetween(item, goal)
+        addCorrespondenceBetween(item, solution)
+        addCorrespondenceBetween(item, sb)
+    }
+}
+
+// FMEAItem RPN changed → re-evaluate
+reaction FMEAItemRPNChangedForGSN {
+    after attribute replaced at fmea::FMEAItem[RPN]
+    call updateGSNForRPN(affectedEObject)
+}
+
+routine updateGSNForRPN(fmea::FMEAItem item) {
+    match {
+        val goal = retrieve gsn::Goal corresponding to item
+        val solution = retrieve gsn::Solution corresponding to item
+    }
+    update {
+        println(">>> [FMEA→GSN] Re-evaluating RPN for: " + item.name + " RPN=" + item.RPN)
+        solution.description = "FMEA analysis result: RPN = " + item.RPN
+        if (item.RPN > goal.targetRpn) {
+            goal.status = "EXCEEDS_TARGET"
+            solution.name = "FMEA evidence: " + item.name + " [ACTION REQUIRED RPN=" + item.RPN + " > " + goal.targetRpn + "]"
+        } else {
+            goal.status = "WITHIN_TARGET"
+            solution.name = "FMEA evidence: " + item.name + " [ACCEPTABLE RPN=" + item.RPN + " ≤ " + goal.targetRpn + "]"
+        }
+    }
+}

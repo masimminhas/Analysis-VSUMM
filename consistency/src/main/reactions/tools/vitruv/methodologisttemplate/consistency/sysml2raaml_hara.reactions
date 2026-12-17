@@ -1,0 +1,90 @@
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://vitruv.tools/methodologisttemplate/sysml" as sysml
+import "http://edu.kit.sdq/dsis/metamodels/raaml/hara" as hara
+
+reactions: sysml2raamlHara
+in reaction to changes in sysml
+execute actions in hara
+
+// =====================================================================
+// SysML Block -> HARA MalfunctioningBehaviour
+// Architectural blocks map to malfunctioning behaviours for ISO 26262
+// hazard analysis (complements FMEA/FTA/STPA CPRs on the same Block).
+// =====================================================================
+
+reaction BlockInsertedForHara {
+    after element sysml::Block inserted as root
+    call handleBlockForHara(newValue)
+}
+
+routine handleBlockForHara(sysml::Block block) {
+    match {
+        require absence of hara::MalfunctioningBehaviour corresponding to block
+    }
+    update {
+        val String userMsg = "A new SysML Block '" + block.name + "' was created. Create a corresponding HARA MalfunctioningBehaviour?"
+        val String[] selections = #[
+            "Create a MalfunctioningBehaviour for hazard analysis.",
+            "Do not create a corresponding HARA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createMalfunctioningBehaviour(block)
+        }
+    }
+}
+
+routine createMalfunctioningBehaviour(sysml::Block block) {
+    match {
+        require absence of hara::MalfunctioningBehaviour corresponding to block
+    }
+    create {
+        val malfunction = new hara::MalfunctioningBehaviour
+    }
+    update {
+        println(">>> Creating HARA MalfunctioningBehaviour for Block: " + block.name)
+        malfunction.name = block.name + "_Malfunction"
+        malfunction.description = "Malfunctioning behaviour derived from SysML Block " + block.name
+        persistProjectRelative(block, malfunction, new File("").toString() + "example_from_sysml_hara.raaml")
+        addCorrespondenceBetween(block, malfunction)
+    }
+}
+
+reaction BlockRenamedForHara {
+    after attribute replaced at sysml::Block[name]
+    call renameHaraMalfunction(affectedEObject)
+}
+
+routine renameHaraMalfunction(sysml::Block block) {
+    match {
+        val malfunction = retrieve hara::MalfunctioningBehaviour corresponding to block
+    }
+    update {
+        println(">>> Renaming HARA MalfunctioningBehaviour to match Block: " + block.name)
+        malfunction.name = block.name + "_Malfunction"
+    }
+}
+
+// ---------------------------------------------------------------------
+// Deletion (AIR6110 case study, Phase B extension): mirrors the creation
+// rule above. Deleting the source element deletes its corresponding element.
+// ---------------------------------------------------------------------
+
+reaction BlockDeletedForHara {
+    after element sysml::Block deleted
+    call deleteMalfunctionOfBlock(affectedEObject)
+}
+
+routine deleteMalfunctionOfBlock(sysml::Block source) {
+    match {
+        val malfunction = retrieve hara::MalfunctioningBehaviour corresponding to source
+    }
+    update {
+        println(">>> [SysML->HARA] Deleting " + malfunction.name)
+        removeObject(malfunction)
+        removeCorrespondenceBetween(malfunction, source)
+    }
+}

@@ -1,0 +1,117 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/hara" as hara
+import "http://edu.kit.sdq/dsis/metamodels/raaml/gsn" as gsn
+
+reactions: gsnEvidenceFromHara
+in reaction to changes in hara
+execute actions in gsn
+
+// =====================================================================
+// HARA ASILAssignment → GSN Goal + Solution (evidence)
+// Each ASIL assignment is an ISO 26262 claim the safety case must
+// support. The Goal carries the required ASIL (default D). The
+// Solution records the assigned ASIL. Re-homologation reads
+// Goal.status to know whether the ASIL claim is still met.
+// =====================================================================
+
+reaction ASILAssignmentCreatedForGSN {
+    after element hara::ASILAssignment inserted as root
+    call handleASILForGSN(newValue)
+}
+
+routine handleASILForGSN(hara::ASILAssignment asil) {
+    match {
+        require absence of gsn::Solution corresponding to asil
+    }
+    update {
+        val String userMsg = "ASIL Assignment '" + asil.name + "' (ASIL=" + asil.ASIL + ") created. Create GSN Goal + Solution?"
+        val String[] selections = #[
+            "Create a GSN Goal and Solution for this ASIL.",
+            "Do not create GSN element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createGSNNodesForASIL(asil)
+        }
+    }
+}
+
+routine createGSNNodesForASIL(hara::ASILAssignment asil) {
+    match {
+        require absence of gsn::Solution corresponding to asil
+    }
+    create {
+        val goal = new gsn::Goal
+        val solution = new gsn::Solution
+        val sb = new gsn::SupportedBy
+    }
+    update {
+        println(">>> [HARA→GSN] Creating Goal + Solution for ASIL: " + asil.name)
+        goal.name = "Goal: ASIL compliance for " + asil.name
+        goal.nodeId = "G_HARA_" + asil.name
+        goal.evidenceType = "HARA"
+        // goal.targetAsil keeps its metamodel default (D); reviewers can adjust per-goal
+        solution.nodeId = "Sn_HARA_" + asil.name
+        solution.description = "HARA assigned ASIL = " + asil.ASIL
+        if (asil.ASIL.value >= goal.targetAsil.value) {
+            goal.status = "WITHIN_TARGET"
+            solution.name = "HARA evidence: " + asil.name + " [WITHIN TARGET ASIL " + asil.ASIL + "]"
+        } else {
+            goal.status = "EXCEEDS_TARGET"
+            solution.name = "HARA evidence: " + asil.name + " [BELOW REQUIRED ASIL " + goal.targetAsil + "]"
+        }
+        sb.name = "sb_" + goal.nodeId + "_" + solution.nodeId
+        sb.source = goal
+        sb.target = solution
+        persistProjectRelative(asil, goal, new File("").toString() + "interanalysis.gsn")
+        persistProjectRelative(asil, solution, new File("").toString() + "interanalysis.gsn")
+        persistProjectRelative(asil, sb, new File("").toString() + "interanalysis.gsn")
+        addCorrespondenceBetween(asil, goal)
+        addCorrespondenceBetween(asil, solution)
+        addCorrespondenceBetween(asil, sb)
+    }
+}
+
+// ASIL value changed → re-evaluate
+reaction ASILChangedForGSN {
+    after attribute replaced at hara::ASILAssignment[ASIL]
+    call updateGSNForASIL(affectedEObject)
+}
+
+routine updateGSNForASIL(hara::ASILAssignment asil) {
+    match {
+        val goal = retrieve gsn::Goal corresponding to asil
+        val solution = retrieve gsn::Solution corresponding to asil
+    }
+    update {
+        println(">>> [HARA→GSN] Re-evaluating ASIL for: " + asil.name + " ASIL=" + asil.ASIL)
+        solution.description = "HARA assigned ASIL = " + asil.ASIL
+        if (asil.ASIL.value >= goal.targetAsil.value) {
+            goal.status = "WITHIN_TARGET"
+            solution.name = "HARA evidence: " + asil.name + " [WITHIN TARGET ASIL " + asil.ASIL + "]"
+        } else {
+            goal.status = "EXCEEDS_TARGET"
+            solution.name = "HARA evidence: " + asil.name + " [BELOW REQUIRED ASIL " + goal.targetAsil + "]"
+        }
+    }
+}
+
+// ASIL Override changed → record as ASILOverrideRationale-style note in Solution
+reaction ASILOverrideChangedForGSN {
+    after attribute replaced at hara::ASILAssignment[ASILOverride]
+    call updateGSNForASILOverride(affectedEObject)
+}
+
+routine updateGSNForASILOverride(hara::ASILAssignment asil) {
+    match {
+        val solution = retrieve gsn::Solution corresponding to asil
+    }
+    update {
+        println(">>> [HARA→GSN] ASIL override on " + asil.name + " → " + asil.ASILOverride)
+        solution.description = "HARA ASIL = " + asil.ASIL + " (overridden to " + asil.ASILOverride + ")"
+    }
+}

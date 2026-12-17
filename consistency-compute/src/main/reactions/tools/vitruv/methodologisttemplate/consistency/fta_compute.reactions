@@ -1,0 +1,86 @@
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fta" as fta
+
+reactions: ftaCompute
+in reaction to changes in fta
+execute actions in fta
+
+// =====================================================================
+// Incremental FTA Gate Recalculation
+// OR  gate: P = 1 - product(1 - Pi)
+// AND gate: P = product(Pi)
+// =====================================================================
+
+reaction BasicEventProbabilityChanged {
+    after attribute replaced at fta::BasicEvent[probability]
+    call handleBasicEventChange(affectedEObject)
+}
+
+reaction IntermediateEventProbabilityChanged {
+    after attribute replaced at fta::IntermediateEvent[probability]
+    call handleIntermediateEventChange(affectedEObject)
+}
+
+routine handleBasicEventChange(fta::BasicEvent event) {
+    update {
+        val gate = event.sourceGate
+        if (gate !== null) {
+            println(">>> [FTA COMPUTE] BasicEvent '" + event.name + "' changed to " + event.probability)
+            val inputs = gate.sourceEvent
+            var double result = 0.0
+            val gateType = gate.eClass().name
+            if (gateType.equals("OR")) {
+                var double product = 1.0
+                for (var int i = 0; i < inputs.size(); i++) {
+                    product = product * (1.0 - inputs.get(i).probability)
+                }
+                result = 1.0 - product
+            } else if (gateType.equals("AND")) {
+                result = 1.0
+                for (var int i = 0; i < inputs.size(); i++) {
+                    result = result * inputs.get(i).probability
+                }
+            } else {
+                var double prod = 1.0
+                for (var int i = 0; i < inputs.size(); i++) {
+                    prod = prod * (1.0 - inputs.get(i).probability)
+                }
+                result = 1.0 - prod
+            }
+            println(">>> [FTA COMPUTE] " + gateType + " gate '" + gate.name + "': P = " + result)
+            gate.targetEvent.probability = result
+        }
+    }
+}
+
+routine handleIntermediateEventChange(fta::IntermediateEvent event) {
+    update {
+        val gate = event.sourceGate
+        if (gate !== null) {
+            println(">>> [FTA COMPUTE] IntermediateEvent '" + event.name + "' changed to " + event.probability)
+            val inputs = gate.sourceEvent
+            var double result = 0.0
+            val gateType = gate.eClass().name
+            if (gateType.equals("OR")) {
+                var double product = 1.0
+                for (var int i = 0; i < inputs.size(); i++) {
+                    product = product * (1.0 - inputs.get(i).probability)
+                }
+                result = 1.0 - product
+            } else if (gateType.equals("AND")) {
+                result = 1.0
+                for (var int i = 0; i < inputs.size(); i++) {
+                    result = result * inputs.get(i).probability
+                }
+            } else {
+                var double prod = 1.0
+                for (var int i = 0; i < inputs.size(); i++) {
+                    prod = prod * (1.0 - inputs.get(i).probability)
+                }
+                result = 1.0 - prod
+            }
+            println(">>> [FTA COMPUTE] " + gateType + " gate '" + gate.name + "': P = " + result)
+            gate.targetEvent.probability = result
+        }
+    }
+}

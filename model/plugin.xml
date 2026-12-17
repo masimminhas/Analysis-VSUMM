@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.0"?>
+
+<!--
+-->
+
+<plugin>
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated sysml -->
+      <package
+            uri="http://vitruv.tools/methodologisttemplate/sysml"
+            class="sysml.SysmlPackage"
+            genModel="src/main/ecore/sysml.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated raaml -->
+      <package
+            uri="http://vitruv.tools/methodologisttemplate/raaml"
+            class="raaml.RaamlPackage"
+            genModel="src/main/ecore/raaml.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated rosmetamodel -->
+      <package
+            uri="http://vitruv.tools/methodologisttemplate/rosmetamodel"
+            class="rosmetamodel.RosmetamodelPackage"
+            genModel="src/main/ecore/rosmetamodel.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated core -->
+      <package
+            uri="http://edu.kit.sdq/dsis/metamodels/raaml/core"
+            class="core.CorePackage"
+            genModel="src/main/ecore/core.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated hara -->
+      <package
+            uri="http://edu.kit.sdq/dsis/metamodels/raaml/hara"
+            class="hara.HaraPackage"
+            genModel="src/main/ecore/hara.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated fta -->
+      <package
+            uri="http://edu.kit.sdq/dsis/metamodels/raaml/fta"
+            class="fta.FtaPackage"
+            genModel="src/main/ecore/fta.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated fmea -->
+      <package
+            uri="http://edu.kit.sdq/dsis/metamodels/raaml/fmea"
+            class="fmea.FmeaPackage"
+            genModel="src/main/ecore/fmea.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated stpa -->
+      <package
+            uri="http://edu.kit.sdq/dsis/metamodels/raaml/stpa"
+            class="stpa.StpaPackage"
+            genModel="src/main/ecore/stpa.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated gsn -->
+      <package
+            uri="http://edu.kit.sdq/dsis/metamodels/raaml/gsn"
+            class="gsn.GsnPackage"
+            genModel="src/main/ecore/gsn.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated library -->
+      <package
+            uri="http://edu.kit.sdq/dsis/metamodels/raaml/library"
+            class="library.LibraryPackage"
+            genModel="src/main/ecore/library.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated req -->
+      <package
+            uri="http://edu.kit.sdq/dsis/metamodels/raaml/req"
+            class="req.ReqPackage"
+            genModel="src/main/ecore/req.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.dynamic_package">
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.dynamic_package">
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.dynamic_package">
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.dynamic_package">
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.dynamic_package">
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.dynamic_package">
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.dynamic_package">
+   </extension>
+
+</plugin>

@@ -1,0 +1,236 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://vitruv.tools/methodologisttemplate/sysml" as sysml
+import "http://edu.kit.sdq/dsis/metamodels/raaml/req" as req
+
+reactions: sysml2raamlReq
+in reaction to changes in sysml
+execute actions in req
+
+// =====================================================================
+// Scenario 8: SysML Requirement <-> RAAML Safety Requirement
+// =====================================================================
+
+reaction SysMLRequirementInsertedAsRoot {
+    after element sysml::Requirement inserted as root
+    call handleSysMLRequirement(newValue)
+}
+
+routine handleSysMLRequirement(sysml::Requirement sysmlReq) {
+    match {
+        require absence of req::Requirement corresponding to sysmlReq
+    }
+    update {
+        println(">>> New SysML Requirement for RAAML: " + sysmlReq.name)
+        val String userMsg = "A SysML Requirement '" + sysmlReq.name + "' was created. What type of RAAML safety requirement should be created?"
+        val String[] selections = #[
+            "Create a Safety Goal.",
+            "Create a Functional Safety Requirement.",
+            "Create a Technical Safety Requirement.",
+            "Create a Software Safety Requirement.",
+            "Create a Hardware Safety Requirement.",
+            "Do not create a corresponding RAAML requirement."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        switch (selected) {
+            case 0: createSafetyGoal(sysmlReq)
+            case 1: createFunctionalSafetyReq(sysmlReq)
+            case 2: createTechnicalSafetyReq(sysmlReq)
+            case 3: createSoftwareSafetyReq(sysmlReq)
+            case 4: createHardwareSafetyReq(sysmlReq)
+        }
+    }
+}
+
+routine createSafetyGoal(sysml::Requirement sysmlReq) {
+    match {
+        require absence of req::Requirement corresponding to sysmlReq
+    }
+    create {
+        val safetyGoal = new req::SafetyGoal
+    }
+    update {
+        println(">>> Creating RAAML SafetyGoal for: " + sysmlReq.name)
+        safetyGoal.name = sysmlReq.name
+        safetyGoal.text = sysmlReq.text
+        safetyGoal.type = "safety"
+        safetyGoal.priority = "high"
+        safetyGoal.status = "proposed"
+        persistProjectRelative(sysmlReq, safetyGoal, new File("").toString() + "example_req.raaml")
+        addCorrespondenceBetween(sysmlReq, safetyGoal)
+    }
+}
+
+routine createFunctionalSafetyReq(sysml::Requirement sysmlReq) {
+    match {
+        require absence of req::Requirement corresponding to sysmlReq
+    }
+    create {
+        val fsr = new req::FunctionalSafetyRequirement
+    }
+    update {
+        println(">>> Creating RAAML FunctionalSafetyRequirement for: " + sysmlReq.name)
+        fsr.name = sysmlReq.name
+        fsr.text = sysmlReq.text
+        fsr.type = "functional_safety"
+        fsr.priority = "high"
+        fsr.status = "proposed"
+        persistProjectRelative(sysmlReq, fsr, new File("").toString() + "example_req.raaml")
+        addCorrespondenceBetween(sysmlReq, fsr)
+    }
+}
+
+routine createTechnicalSafetyReq(sysml::Requirement sysmlReq) {
+    match {
+        require absence of req::Requirement corresponding to sysmlReq
+    }
+    create {
+        val tsr = new req::TechnicalSafetyRequirement
+    }
+    update {
+        println(">>> Creating RAAML TechnicalSafetyRequirement for: " + sysmlReq.name)
+        tsr.name = sysmlReq.name
+        tsr.text = sysmlReq.text
+        tsr.type = "technical_safety"
+        tsr.priority = "high"
+        tsr.status = "proposed"
+        persistProjectRelative(sysmlReq, tsr, new File("").toString() + "example_req.raaml")
+        addCorrespondenceBetween(sysmlReq, tsr)
+    }
+}
+
+routine createSoftwareSafetyReq(sysml::Requirement sysmlReq) {
+    match {
+        require absence of req::Requirement corresponding to sysmlReq
+    }
+    create {
+        val ssr = new req::SoftwareSafetyRequirement
+    }
+    update {
+        println(">>> Creating RAAML SoftwareSafetyRequirement for: " + sysmlReq.name)
+        ssr.name = sysmlReq.name
+        ssr.text = sysmlReq.text
+        ssr.type = "software_safety"
+        ssr.priority = "high"
+        ssr.status = "proposed"
+        persistProjectRelative(sysmlReq, ssr, new File("").toString() + "example_req.raaml")
+        addCorrespondenceBetween(sysmlReq, ssr)
+    }
+}
+
+routine createHardwareSafetyReq(sysml::Requirement sysmlReq) {
+    match {
+        require absence of req::Requirement corresponding to sysmlReq
+    }
+    create {
+        val hsr = new req::HardwareSafetyRequirement
+    }
+    update {
+        println(">>> Creating RAAML HardwareSafetyRequirement for: " + sysmlReq.name)
+        hsr.name = sysmlReq.name
+        hsr.text = sysmlReq.text
+        hsr.type = "hardware_safety"
+        hsr.priority = "high"
+        hsr.status = "proposed"
+        persistProjectRelative(sysmlReq, hsr, new File("").toString() + "example_req.raaml")
+        addCorrespondenceBetween(sysmlReq, hsr)
+    }
+}
+
+// Scenario 8: SysML Requirement rename -> RAAML Requirement rename
+reaction SysMLRequirementRenamed {
+    after attribute replaced at sysml::Requirement[name]
+    call renameRAAMLRequirement(affectedEObject)
+}
+
+routine renameRAAMLRequirement(sysml::Requirement sysmlReq) {
+    match {
+        val raamlReq = retrieve req::Requirement corresponding to sysmlReq
+    }
+    update {
+        println(">>> Renaming RAAML Requirement to: " + sysmlReq.name)
+        raamlReq.name = sysmlReq.name
+    }
+}
+
+// Scenario 8: Requirement text changed -> update RAAML requirement text
+reaction SysMLRequirementTextChanged {
+    after attribute replaced at sysml::Requirement[text]
+    call updateRAAMLRequirementText(affectedEObject)
+}
+
+routine updateRAAMLRequirementText(sysml::Requirement sysmlReq) {
+    match {
+        val raamlReq = retrieve req::Requirement corresponding to sysmlReq
+    }
+    update {
+        println(">>> Updating RAAML Requirement text for: " + sysmlReq.name)
+        raamlReq.text = sysmlReq.text
+    }
+}
+
+// =====================================================================
+// Scenario 11: SysML State <-> RAAML OperatingMode/SafeState
+// =====================================================================
+
+reaction StateInserted {
+    after element sysml::State inserted in sysml::Region[vertices]
+    call handleNewState(newValue)
+}
+
+routine handleNewState(sysml::State state) {
+    match {
+        require absence of req::Dependency corresponding to state
+        require absence of req::Dependency corresponding to state
+    }
+    update {
+        println(">>> New SysML State for RAAML: " + state.name)
+        val String userMsg = "A SysML State '" + state.name + "' was created. Does it represent a safety-relevant operating mode or safe state?"
+        val String[] selections = #[
+            "Create a corresponding RAAML OperatingMode.",
+            "Create a corresponding RAAML SafeState.",
+            "Do not create a corresponding RAAML element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        switch (selected) {
+            case 0: createOperatingMode(state)
+            case 1: createSafeState(state)
+        }
+    }
+}
+
+routine createOperatingMode(sysml::State state) {
+    match {
+        require absence of req::Dependency corresponding to state
+    }
+    create {
+        val opMode = new req::OperatingMode
+    }
+    update {
+        println(">>> Creating RAAML OperatingMode for State: " + state.name)
+        opMode.name = state.name
+        opMode.description = "Operating mode derived from SysML State " + state.name
+        persistProjectRelative(state, opMode, new File("").toString() + "example_req.raaml")
+        addCorrespondenceBetween(state, opMode)
+    }
+}
+
+routine createSafeState(sysml::State state) {
+    match {
+        require absence of req::Dependency corresponding to state
+    }
+    create {
+        val safeState = new req::SafeState
+    }
+    update {
+        println(">>> Creating RAAML SafeState for State: " + state.name)
+        safeState.name = state.name
+        safeState.description = "Safe state derived from SysML State " + state.name
+        persistProjectRelative(state, safeState, new File("").toString() + "example_req.raaml")
+        addCorrespondenceBetween(state, safeState)
+    }
+}

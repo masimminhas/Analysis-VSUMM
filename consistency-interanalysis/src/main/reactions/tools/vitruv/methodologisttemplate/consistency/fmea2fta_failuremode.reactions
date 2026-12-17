@@ -1,0 +1,136 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import tools.vitruv.methodologisttemplate.fta.FtaDedup
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fmea" as fmea
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fta" as fta
+
+reactions: fmea2ftaFailureMode
+in reaction to changes in fmea
+execute actions in fta
+
+// =====================================================================
+// FMEA FailureMode → FTA BasicEvent
+// Each failure mode identified in FMEA corresponds to a basic event
+// in the fault tree. This is a fundamental inter-analysis link:
+// the same failure appears in both bottom-up (FMEA) and top-down (FTA).
+// =====================================================================
+
+reaction FMEAItemCreated {
+    after element fmea::FMEAItem inserted as root
+    call handleNewFMEAItem(newValue)
+}
+
+routine handleNewFMEAItem(fmea::FMEAItem item) {
+    match {
+        require absence of fta::IntermediateEvent corresponding to item
+    }
+    update {
+        val String userMsg = "FMEA Item '" + item.name + "' created. Create corresponding FTA IntermediateEvent?"
+        val String[] selections = #[
+            "Create FTA IntermediateEvent for this component's failures.",
+            "Do not create FTA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            // Per-component dedup (order-independent, name-keyed via FtaDedup).
+            val comp = FtaDedup.baseName(item.name)
+            if (FtaDedup.has(comp)) {
+                linkFtaEventForFMEA(item)
+            } else {
+                createIntermediateEventForFMEA(item)
+            }
+        }
+    }
+}
+
+// Reuse path: fold the FMEA item into the component's canonical FTA event.
+routine linkFtaEventForFMEA(fmea::FMEAItem item) {
+    match {
+        require absence of fta::Event corresponding to item
+    }
+    update {
+        val comp = FtaDedup.baseName(item.name)
+        val canonical = FtaDedup.get(comp)
+        if (canonical !== null) {
+            println(">>> [FMEA→FTA] Reusing canonical FTA event '" + canonical.name + "' for FMEAItem: " + item.name)
+            canonical.description = canonical.description + " | FMEA: " + item.name
+            addCorrespondenceBetween(item, canonical)
+        }
+    }
+}
+
+routine createIntermediateEventForFMEA(fmea::FMEAItem item) {
+    match {
+        require absence of fta::Event corresponding to item
+    }
+    create {
+        val event = new fta::IntermediateEvent
+    }
+    update {
+        val comp = FtaDedup.baseName(item.name)
+        println(">>> [FMEA→FTA] Creating canonical FTA event for component: " + comp)
+        event.name = comp + "_Failure"
+        event.description = "Component failure: " + comp + " | FMEA: " + item.name
+        persistProjectRelative(item, event, new File("").toString() + "interanalysis.fta")
+        addCorrespondenceBetween(item, event)
+        FtaDedup.put(comp, event)
+    }
+}
+
+// FMEAItem renamed → IntermediateEvent renamed
+reaction FMEAItemRenamed {
+    after attribute replaced at fmea::FMEAItem[name]
+    call renameFTAEvent(affectedEObject)
+}
+
+routine renameFTAEvent(fmea::FMEAItem item) {
+    match {
+        val event = retrieve fta::IntermediateEvent corresponding to item
+    }
+    update {
+        println(">>> [FMEA→FTA] Renaming IntermediateEvent to match: " + item.name)
+        event.name = item.name + "_Failure"
+    }
+}
+// =====================================================================
+// FMEA Occurrence rating → FTA event failure probability
+// The FMEA occurrence rating (1-10) is a qualitative likelihood band, NOT
+// a probability; assigning it directly would push the FTA value out of
+// [0,1] and break the gate algebra (1 - p). We map the rating to a failure
+// probability using the AIAG automotive-FMEA occurrence table so the FTA
+// receives a well-formed probability. Severity and detection deliberately
+// do NOT propagate here: they drive the FMEA RPN priority index but have
+// no bearing on the probability of the failure event.
+// =====================================================================
+reaction FMEAItemOccurrenceUpdated {
+    after attribute replaced at fmea::FMEAItem[occurrence]
+    call updateFTAEventProbability(affectedEObject)
+}
+
+routine updateFTAEventProbability(fmea::FMEAItem item) {
+    match {
+        val event = retrieve fta::IntermediateEvent corresponding to item
+    }
+    update {
+        // AIAG FMEA occurrence ranking → probability of occurrence.
+        val int o = item.occurrence
+        var double p
+        if (o >= 10)      { p = 1.0e-1 }  // >= 1 in 10
+        else if (o == 9)  { p = 5.0e-2 }  // 1 in 20
+        else if (o == 8)  { p = 2.0e-2 }  // 1 in 50
+        else if (o == 7)  { p = 1.0e-2 }  // 1 in 100
+        else if (o == 6)  { p = 2.0e-3 }  // 1 in 500
+        else if (o == 5)  { p = 5.0e-4 }  // 1 in 2 000
+        else if (o == 4)  { p = 1.0e-4 }  // 1 in 10 000
+        else if (o == 3)  { p = 1.0e-5 }  // 1 in 100 000
+        else if (o == 2)  { p = 1.0e-6 }  // 1 in 1 000 000
+        else              { p = 1.0e-7 }  // < 1 in 1 000 000
+        println(">>> [FMEA→FTA] Occurrence " + o + " -> failure probability " + p
+            + " on IntermediateEvent '" + event.name + "'")
+        event.probability = p
+    }
+}

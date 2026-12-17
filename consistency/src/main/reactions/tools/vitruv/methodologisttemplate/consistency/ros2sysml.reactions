@@ -1,0 +1,183 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import  "http://vitruv.tools/methodologisttemplate/sysml" as sysml
+import  "http://vitruv.tools/methodologisttemplate/rosmetamodel" as ros
+reactions: ros2sysml
+in reaction to changes in ros
+execute actions in sysml
+
+// insert a System, which is the root element of model, into an instance of model
+// as a reaction, an element of type Root should be created, persisted relatively,
+// and a correspondence should be added (see the called routine)
+reaction BlockInsertedAsRoot {
+	after element ros::ROSNode inserted as root
+  // newValue refers to the newly inserted element of type System (provided by the reactions runtime environment at runtime)
+	call createAndRegisterRoot(newValue)
+}
+
+routine createAndRegisterRoot(ros::ROSNode node) {
+	match {
+    // we do only want to create a new corresponding Root if we not have one already and the old one has, e.g., only been moved
+		require absence of sysml::Block corresponding to node
+//    require absence of sysml::ROSTopicConnection corresponding to block
+	}
+	update {
+  println("New Node added to system. executing reaction.")
+  val String userMsg = "A new ROS Node was created. Do you wish to create a corresponding SysML Block, or nothing?"
+		val String[] selections = #[
+			"Create a corresponding SysML Block with the same name.",
+			"Do not create a corresponding element."
+		]
+    val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+			WindowModality.MODAL).startInteraction()
+		switch (selected) {
+			case 0:
+				createSYSMLBlock(node)
+			// case selections.get(2):
+				// do nothing as requested
+		}
+	}
+}
+
+routine createSYSMLBlock(ros::ROSNode node) {
+match {
+    require absence of sysml::Block corresponding to node
+}
+create {
+	val sysmlBlock = new sysml::Block
+}
+update {
+    println("add sysml node")
+    sysmlBlock.name = node.name
+    // save the newly created Root element at the specified location
+    persistProjectRelative(node, sysmlBlock, new File("").toString() + "example.sysml")
+    // register the correspondence so we can find mRoot later, if we modify something in system and need to adapt mRoot accordingly
+		addCorrespondenceBetween(node, sysmlBlock)
+}
+}
+
+reaction TopicInsertedAsRoot {
+    after element ros::ROSTopicConnection inserted as root
+    call handleRosTopicForSysml(newValue)
+}
+
+routine handleRosTopicForSysml(ros::ROSTopicConnection topic) {
+    match {
+        require absence of sysml::Block corresponding to topic
+    }
+    update {
+        println("New ROS topic registered as root.")
+        val String userMsg = "A ROS topic '" + topic.name +
+            "' was created. Create a corresponding SysML Block (e.g. logical data-flow view), or skip?"
+        val String[] selections = #[
+            "Create a SysML Block with the same name.",
+            "Do not create a corresponding element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createSysMLBlockFromTopic(topic)
+        }
+    }
+}
+
+routine createSysMLBlockFromTopic(ros::ROSTopicConnection topic) {
+    match {
+        require absence of sysml::Block corresponding to topic
+    }
+    create {
+        val sysmlBlock = new sysml::Block
+    }
+    update {
+        println("add sysml block from ros topic")
+        sysmlBlock.name = topic.name
+        persistProjectRelative(topic, sysmlBlock, new File("").toString() + "example_from_topic.sysml")
+        addCorrespondenceBetween(topic, sysmlBlock)
+    }
+}
+
+reaction TopicRenamedMatchingBlock {
+    after attribute replaced at ros::ROSTopicConnection[name]
+    call renameSysmlBlockFromTopicIfPresent(affectedEObject)
+}
+
+routine renameSysmlBlockFromTopicIfPresent(ros::ROSTopicConnection topic) {
+    match {
+        val sysmlBlock = retrieve sysml::Block corresponding to topic
+    }
+    update {
+        println("<<< Renaming SysML Block linked to ROS topic: " + topic.name)
+        sysmlBlock.name = topic.name
+    }
+}
+
+reaction ROSNodeRenamed {
+    // listen for the 'name' attribute changing on a ROS Node
+    after attribute replaced at ros::ROSNode[name]
+    call renameSysmlBlock(affectedEObject)
+}
+
+routine renameSysmlBlock(ros::ROSNode rosNode) {
+    match {
+        // retrieve the SysML Block that is already created for this node
+        val sysmlBlock = retrieve sysml::Block corresponding to rosNode
+    }
+    update {
+        println("<<< Renaming SysML Block to match ROS Node: " + rosNode.name)
+
+        // overwrite the old SysML name with the new ROS name
+        sysmlBlock.name = rosNode.name
+    }
+}
+
+reaction TopicConnectionRenamedAsConnector {
+    after attribute replaced at ros::ROSTopicConnection[name]
+    call renameConnectorFromTopic(affectedEObject)
+}
+
+routine renameConnectorFromTopic(ros::ROSTopicConnection topic) {
+    match {
+        val connector = retrieve sysml::Connector corresponding to topic
+    }
+    update {
+        println(">>> Renaming SysML Connector to match ROS topic: " + topic.name)
+        if (connector.name != topic.name) {
+            connector.name = topic.name
+        }
+    }
+}
+
+reaction TopicConnectionDeletedAsConnector {
+    after element ros::ROSTopicConnection deleted
+    call deleteConnectorFromTopic(affectedEObject)
+}
+
+routine deleteConnectorFromTopic(ros::ROSTopicConnection topic) {
+    match {
+        val connector = retrieve sysml::Connector corresponding to topic
+    }
+    update {
+        println(">>> Deleting SysML Connector because ROS topic was deleted: " + topic.name)
+        removeObject(connector)
+        removeCorrespondenceBetween(connector, topic)
+    }
+}
+
+// ROSNode deleted -> delete SysML Block
+reaction ROSNodeDeletedForSysml {
+    after element ros::ROSNode deleted
+    call deleteSysmlBlock(affectedEObject)
+}
+
+routine deleteSysmlBlock(ros::ROSNode node) {
+    match {
+        val sysmlBlock = retrieve sysml::Block corresponding to node
+    }
+    update {
+        println(">>> Deleting SysML Block for deleted ROSNode: " + node.name)
+        removeObject(sysmlBlock)
+        removeCorrespondenceBetween(sysmlBlock, node)
+    }
+}

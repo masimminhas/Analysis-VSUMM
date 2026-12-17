@@ -1,0 +1,122 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/stpa" as stpa
+import "http://edu.kit.sdq/dsis/metamodels/raaml/req" as req
+
+reactions: stpa2reqUCA
+in reaction to changes in stpa
+execute actions in req
+
+// =====================================================================
+// STPA UCA → Safety Requirement
+// Each unsafe control action drives a safety requirement.
+// STPA Losses → Safety Goals
+// STPA Hazards → Functional Safety Requirements
+// =====================================================================
+
+reaction LossCreatedForReq {
+    after element stpa::Loss inserted as root
+    call handleLossForReq(newValue)
+}
+
+routine handleLossForReq(stpa::Loss loss) {
+    match {
+        require absence of req::SafetyGoal corresponding to loss
+    }
+    update {
+        val String userMsg = "STPA Loss '" + loss.name + "' identified. Create SafetyGoal?"
+        val String[] selections = #[
+            "Create a SafetyGoal to prevent this loss.",
+            "Do not create a requirement."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createSafetyGoalForLoss(loss)
+        }
+    }
+}
+
+routine createSafetyGoalForLoss(stpa::Loss loss) {
+    match {
+        require absence of req::SafetyGoal corresponding to loss
+    }
+    create {
+        val goal = new req::SafetyGoal
+    }
+    update {
+        println(">>> [STPA→REQ] Creating SafetyGoal for Loss: " + loss.name)
+        goal.name = "SG_" + loss.name
+        goal.text = "The system shall prevent: " + loss.description
+        goal.type = "safety"
+        goal.priority = "high"
+        goal.status = "proposed"
+        persistProjectRelative(loss, goal, new File("").toString() + "interanalysis.req")
+        addCorrespondenceBetween(loss, goal)
+    }
+}
+
+reaction UCACreatedForReq {
+    after element stpa::UndesiredControlAction inserted as root
+    call handleUCAForReq(newValue)
+}
+
+routine handleUCAForReq(stpa::UndesiredControlAction uca) {
+    match {
+        require absence of req::FunctionalSafetyRequirement corresponding to uca
+    }
+    update {
+        val String userMsg = "UCA '" + uca.name + "' identified. Create FunctionalSafetyRequirement?"
+        val String[] selections = #[
+            "Create an FSR to mitigate this UCA.",
+            "Do not create a requirement."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createFSRForUCA(uca)
+        }
+    }
+}
+
+routine createFSRForUCA(stpa::UndesiredControlAction uca) {
+    match {
+        require absence of req::FunctionalSafetyRequirement corresponding to uca
+    }
+    create {
+        val fsr = new req::FunctionalSafetyRequirement
+    }
+    update {
+        println(">>> [STPA→REQ] Creating FSR for UCA: " + uca.name)
+        fsr.name = "FSR_" + uca.name
+        fsr.text = "The system shall prevent unsafe control action: " + uca.description
+        fsr.type = "functional_safety"
+        fsr.priority = "high"
+        fsr.status = "proposed"
+        persistProjectRelative(uca, fsr, new File("").toString() + "interanalysis.req")
+        addCorrespondenceBetween(uca, fsr)
+    }
+}
+
+// ---------------------------------------------------------------------
+// Deletion (AIR6110 case study, Phase B extension): mirrors the creation
+// rule above. Deleting the source element deletes its corresponding element.
+// ---------------------------------------------------------------------
+
+reaction UCADeletedForReq {
+    after element stpa::UndesiredControlAction deleted
+    call deleteFSROfUCA(affectedEObject)
+}
+
+routine deleteFSROfUCA(stpa::UndesiredControlAction source) {
+    match {
+        val fsr = retrieve req::FunctionalSafetyRequirement corresponding to source
+    }
+    update {
+        println(">>> [STPA->REQ] Deleting " + fsr.name)
+        removeObject(fsr)
+        removeCorrespondenceBetween(fsr, source)
+    }
+}

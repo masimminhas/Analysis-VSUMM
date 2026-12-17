@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<genmodel:GenModel xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore"
+    xmlns:genmodel="http://www.eclipse.org/emf/2002/GenModel" modelDirectory="/tools.vitruv.methodologisttemplate.model/target/generated-sources/ecore"
+    modelPluginID="tools.vitruv.methodologisttemplate.model" modelName="Stpa" rootExtendsClass="org.eclipse.emf.ecore.impl.MinimalEObjectImpl$Container"
+    importerID="org.eclipse.emf.importer.ecore" complianceLevel="17.0" copyrightFields="false"
+    usedGenPackages="core.genmodel#//core" operationReflection="true" importOrganizing="true">
+  <foreignModel>stpa.ecore</foreignModel>
+  <genPackages prefix="Stpa" disposableProviderFactory="true" ecorePackage="stpa.ecore#/">
+    <genClasses ecoreClass="stpa.ecore#//STPA">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//STPA/controlStructures"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//STPA/losses"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//STPA/hazards"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//STPA/unsafeControlActions"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//STPA/controlFlaws"/>
+    </genClasses>
+    <genClasses ecoreClass="stpa.ecore#//Loss">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute stpa.ecore#//Loss/category"/>
+    </genClasses>
+    <genClasses ecoreClass="stpa.ecore#//ControlStructure">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//ControlStructure/controllers"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//ControlStructure/controlledProcesses"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//ControlStructure/actuators"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//ControlStructure/sensors"/>
+    </genClasses>
+    <genClasses ecoreClass="stpa.ecore#//Controller">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//Controller/controlActions"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//Controller/feedback"/>
+    </genClasses>
+    <genClasses ecoreClass="stpa.ecore#//ControlledProcess">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference stpa.ecore#//ControlledProcess/receivedActions"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//ControlledProcess/providedFeedback"/>
+    </genClasses>
+    <genClasses ecoreClass="stpa.ecore#//Actuator">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference stpa.ecore#//Actuator/executedActions"/>
+    </genClasses>
+    <genClasses ecoreClass="stpa.ecore#//Sensor">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//Sensor/providedFeedback"/>
+    </genClasses>
+    <genClasses ecoreClass="stpa.ecore#//ControlAction">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute stpa.ecore#//ControlAction/type"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference stpa.ecore#//ControlAction/sourceController"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference stpa.ecore#//ControlAction/targetProcess"/>
+    </genClasses>
+    <genClasses ecoreClass="stpa.ecore#//Feedback">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute stpa.ecore#//Feedback/type"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference stpa.ecore#//Feedback/source"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference stpa.ecore#//Feedback/targetController"/>
+    </genClasses>
+    <genClasses ecoreClass="stpa.ecore#//UndesiredControlAction">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference stpa.ecore#//UndesiredControlAction/controlAction"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute stpa.ecore#//UndesiredControlAction/unsafeType"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference stpa.ecore#//UndesiredControlAction/processModelFlaw"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference stpa.ecore#//UndesiredControlAction/harmPotential"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//UndesiredControlAction/causalFactors"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//UndesiredControlAction/scenarios"/>
+    </genClasses>
+    <genClasses ecoreClass="stpa.ecore#//STPALibrary">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//STPALibrary/controlStructures"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//STPALibrary/controlActions"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference stpa.ecore#//STPALibrary/unsafeControlActions"/>
+    </genClasses>
+    <genClasses ecoreClass="stpa.ecore#//ProcessModelFlaw">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference stpa.ecore#//ProcessModelFlaw/causalFactor"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference stpa.ecore#//ProcessModelFlaw/undesiredControlAction"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="stpa.ecore#//HarmPotential">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference stpa.ecore#//HarmPotential/undesiredControlAction"/>
+    </genClasses>
+  </genPackages>
+</genmodel:GenModel>

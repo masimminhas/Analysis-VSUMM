@@ -1,0 +1,261 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+import tools.vitruv.methodologisttemplate.fta.FtaDedup
+import rosmetamodel.CommunicationEndpoint
+import rosmetamodel.ROSTopicConnection
+
+import "http://vitruv.tools/methodologisttemplate/rosmetamodel" as ros
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fta" as fta
+
+reactions: ros2raamlFta
+in reaction to changes in ros
+execute actions in fta
+
+// =====================================================================
+// Scenario 7: ROS TopicConnection -> FTA BasicEvent
+// Each safety-critical ROS topic is a potential failure point.
+// When a TopicConnection is created, generate BasicEvents for
+// communication failure modes (message loss, delay).
+// =====================================================================
+
+reaction TopicConnectionInsertedForFta {
+    after element ros::ROSTopicConnection inserted as root
+    call handleTopicForFta(newValue)
+}
+
+routine handleTopicForFta(ros::ROSTopicConnection topic) {
+    match {
+        require absence of fta::BasicEvent corresponding to topic
+    }
+    update {
+        val String userMsg = "A ROSTopicConnection '" + topic.name + "' was created. Create FTA BasicEvents for communication failure analysis?"
+        val String[] selections = #[
+            "Create a BasicEvent for message loss on this topic.",
+            "Do not create FTA elements."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createBasicEventForTopic(topic)
+        }
+    }
+}
+
+routine createBasicEventForTopic(ros::ROSTopicConnection topic) {
+    match {
+        require absence of fta::BasicEvent corresponding to topic
+    }
+    create {
+        val basicEvent = new fta::BasicEvent
+    }
+    update {
+        println(">>> Creating FTA BasicEvent for topic: " + topic.name)
+        basicEvent.name = topic.name + "MessageLoss"
+        basicEvent.description = "Message loss or delay on ROS topic " + topic.name
+        basicEvent.probability = 0.0001
+        persistProjectRelative(topic, basicEvent, new File("").toString() + "example_fta.raaml")
+        addCorrespondenceBetween(topic, basicEvent)
+        updateBasicEventRiskFromTopic(topic)
+    }
+}
+
+// Scenario 7: Topic rename -> rename BasicEvent
+reaction TopicConnectionRenamedForFta {
+    after attribute replaced at ros::ROSTopicConnection[name]
+    call renameFtaBasicEvent(affectedEObject)
+}
+
+routine renameFtaBasicEvent(ros::ROSTopicConnection topic) {
+    match {
+        val basicEvent = retrieve fta::BasicEvent corresponding to topic
+    }
+    update {
+        println(">>> Renaming FTA BasicEvent for topic: " + topic.name)
+        basicEvent.name = topic.name + "MessageLoss"
+        basicEvent.description = "Message loss or delay on ROS topic " + topic.name
+    }
+}
+
+// Scenario 7: Topic deleted -> delete BasicEvent
+reaction TopicConnectionDeletedForFta {
+    after element ros::ROSTopicConnection deleted
+    call deleteFtaBasicEvent(affectedEObject)
+}
+
+routine deleteFtaBasicEvent(ros::ROSTopicConnection topic) {
+    match {
+        val basicEvent = retrieve fta::BasicEvent corresponding to topic
+    }
+    update {
+        println(">>> Deleting FTA BasicEvent for topic: " + topic.name)
+        removeObject(basicEvent)
+        removeCorrespondenceBetween(basicEvent, topic)
+    }
+}
+
+// =====================================================================
+// Scenario 7 (supplement): ROS Node -> FTA BasicEvent (node crash)
+// Each ROS Node is also a potential failure point.
+// =====================================================================
+
+reaction ROSNodeInsertedForFta {
+    after element ros::ROSNode inserted as root
+    call handleNodeForFta(newValue)
+}
+
+routine handleNodeForFta(ros::ROSNode node) {
+    match {
+        require absence of fta::BasicEvent corresponding to node
+    }
+    update {
+        val String userMsg = "A ROSNode '" + node.name + "' was created. Create an FTA BasicEvent for node crash failure?"
+        val String[] selections = #[
+            "Create a BasicEvent for node crash.",
+            "Do not create FTA elements."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            // Per-component dedup (order-independent, name-keyed via FtaDedup):
+            // the node-crash failure mode folds into the component's canonical
+            // FTA event. A node that creates first becomes the canonical owner.
+            if (FtaDedup.has(node.name)) {
+                linkFtaEventForNode(node)
+            } else {
+                createCanonicalForNode(node)
+            }
+        }
+    }
+}
+
+// Reuse path: fold the node-crash provenance into the component canonical.
+routine linkFtaEventForNode(ros::ROSNode node) {
+    match {
+        require absence of fta::Event corresponding to node
+    }
+    update {
+        val canonical = FtaDedup.get(node.name)
+        if (canonical !== null) {
+            println(">>> [ROS→FTA] Reusing canonical FTA event '" + canonical.name + "' for node crash: " + node.name)
+            canonical.description = canonical.description + " | ROS-crash: " + node.name
+            addCorrespondenceBetween(node, canonical)
+        }
+    }
+}
+
+// First reaction to fire for this component: create + register the canonical.
+routine createCanonicalForNode(ros::ROSNode node) {
+    match {
+        require absence of fta::Event corresponding to node
+    }
+    create {
+        val event = new fta::IntermediateEvent
+    }
+    update {
+        println(">>> [ROS→FTA] Creating canonical FTA event for component: " + node.name)
+        event.name = node.name + "_Failure"
+        event.description = "Component failure: " + node.name + " | ROS-crash: " + node.name
+        event.probability = 0.0005
+        persistProjectRelative(node, event, new File("").toString() + "example_fta.raaml")
+        addCorrespondenceBetween(node, event)
+        FtaDedup.put(node.name, event)
+    }
+}
+
+// =====================================================================
+// CPR: QoS-aware FTA update for topic communication risk
+// =====================================================================
+
+reaction TopicPublisherLinkedForFtaRisk {
+    after element ros::Publisher inserted in ros::ROSTopicConnection[publishers]
+    call updateBasicEventRiskFromTopic(affectedEObject)
+}
+
+reaction TopicSubscriberLinkedForFtaRisk {
+    after element ros::Subscriber inserted in ros::ROSTopicConnection[subscribers]
+    call updateBasicEventRiskFromTopic(affectedEObject)
+}
+
+reaction QosReliabilityChangedForFtaRisk {
+    after attribute replaced at ros::QoSProfile[reliability]
+    call updateBasicEventRiskFromQoS(affectedEObject)
+}
+
+reaction QosHistoryChangedForFtaRisk {
+    after attribute replaced at ros::QoSProfile[history]
+    call updateBasicEventRiskFromQoS(affectedEObject)
+}
+
+reaction QosDepthChangedForFtaRisk {
+    after attribute replaced at ros::QoSProfile[depth]
+    call updateBasicEventRiskFromQoS(affectedEObject)
+}
+
+reaction QosDurabilityChangedForFtaRisk {
+    after attribute replaced at ros::QoSProfile[durability]
+    call updateBasicEventRiskFromQoS(affectedEObject)
+}
+
+routine updateBasicEventRiskFromQoS(ros::QoSProfile qos) {
+    update {
+        if (qos === null || !(qos.eContainer instanceof CommunicationEndpoint)) {
+            return
+        }
+        val endpoint = qos.eContainer as CommunicationEndpoint
+        val connectedTopics = endpoint.eCrossReferences.filter(typeof(ROSTopicConnection))
+        for (topic : connectedTopics) {
+            updateBasicEventRiskFromTopic(topic)
+        }
+    }
+}
+
+routine updateBasicEventRiskFromTopic(ros::ROSTopicConnection topic) {
+    match {
+        val basicEvent = retrieve fta::BasicEvent corresponding to topic
+    }
+    update {
+        var risk = 0.0001
+
+        for (publisher : topic.publishers) {
+            val qos = publisher.qosProfile
+            if (qos === null) {
+                risk = risk + 0.0002
+            } else {
+                if (qos.reliability.toString == "BestEffort") {
+                    risk = risk + 0.0002
+                }
+                if (qos.history.toString == "KeepLast" && qos.depth < 5) {
+                    risk = risk + 0.0001
+                }
+                if (qos.durability.toString == "Volatile") {
+                    risk = risk + 0.00005
+                }
+            }
+        }
+
+        for (subscriber : topic.subscribers) {
+            val qos = subscriber.qosProfile
+            if (qos === null) {
+                risk = risk + 0.0002
+            } else {
+                if (qos.reliability.toString == "BestEffort") {
+                    risk = risk + 0.0002
+                }
+                if (qos.history.toString == "KeepLast" && qos.depth < 5) {
+                    risk = risk + 0.0001
+                }
+                if (qos.durability.toString == "Volatile") {
+                    risk = risk + 0.00005
+                }
+            }
+        }
+
+        if (risk > 0.001) {
+            risk = 0.001
+        }
+
+        basicEvent.probability = risk
+        basicEvent.description = "Message loss or delay on ROS topic " + topic.name + " (QoS-adjusted risk)"
+    }
+}

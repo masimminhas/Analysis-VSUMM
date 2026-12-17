@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<genmodel:GenModel xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore"
+    xmlns:genmodel="http://www.eclipse.org/emf/2002/GenModel" modelDirectory="/tools.vitruv.methodologisttemplate.model/target/generated-sources/ecore"
+    modelPluginID="tools.vitruv.methodologisttemplate.model" modelName="Fta" rootExtendsClass="org.eclipse.emf.ecore.impl.MinimalEObjectImpl$Container"
+    importerID="org.eclipse.emf.importer.ecore" complianceLevel="17.0" copyrightFields="false"
+    usedGenPackages="core.genmodel#//core" operationReflection="true" importOrganizing="true">
+  <foreignModel>fta.ecore</foreignModel>
+  <genPackages prefix="Fta" disposableProviderFactory="true" ecorePackage="fta.ecore#/">
+    <genClasses ecoreClass="fta.ecore#//FTA">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference fta.ecore#//FTA/gates"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference fta.ecore#//FTA/events"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference fta.ecore#//FTA/trees"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="fta.ecore#//FTAElement">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute fta.ecore#//FTAElement/probability"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute fta.ecore#//FTAElement/targetProbability"/>
+      <genFeatures property="None" notify="false" createChild="false" ecoreFeature="ecore:EReference fta.ecore#//FTAElement/sourceGate"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="fta.ecore#//Event">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference fta.ecore#//Event/targetGate"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference fta.ecore#//Event/inhibitGate"/>
+    </genClasses>
+    <genClasses ecoreClass="fta.ecore#//BasicEvent"/>
+    <genClasses ecoreClass="fta.ecore#//IntermediateEvent"/>
+    <genClasses ecoreClass="fta.ecore#//TopEvent"/>
+    <genClasses ecoreClass="fta.ecore#//ConditionalEvent"/>
+    <genClasses ecoreClass="fta.ecore#//DormantEvent"/>
+    <genClasses ecoreClass="fta.ecore#//UndevelopedEvent"/>
+    <genClasses ecoreClass="fta.ecore#//HouseEvent"/>
+    <genClasses ecoreClass="fta.ecore#//ZeroEvent"/>
+    <genClasses image="false" ecoreClass="fta.ecore#//Gate">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference fta.ecore#//Gate/sourceEvent"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference fta.ecore#//Gate/targetEvent"/>
+    </genClasses>
+    <genClasses ecoreClass="fta.ecore#//AND"/>
+    <genClasses ecoreClass="fta.ecore#//OR"/>
+    <genClasses ecoreClass="fta.ecore#//NOT"/>
+    <genClasses ecoreClass="fta.ecore#//XOR"/>
+    <genClasses ecoreClass="fta.ecore#//SEQ"/>
+    <genClasses ecoreClass="fta.ecore#//INHIBIT">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference fta.ecore#//INHIBIT/condition"/>
+    </genClasses>
+    <genClasses ecoreClass="fta.ecore#//MAJORITY_VOTE">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute fta.ecore#//MAJORITY_VOTE/m"/>
+    </genClasses>
+    <genClasses ecoreClass="fta.ecore#//FTATree">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference fta.ecore#//FTATree/topEvent"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference fta.ecore#//FTATree/gates"/>
+    </genClasses>
+    <genClasses ecoreClass="fta.ecore#//FTALibrary">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference fta.ecore#//FTALibrary/ftaElements"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference fta.ecore#//FTALibrary/gates"/>
+    </genClasses>
+  </genPackages>
+</genmodel:GenModel>

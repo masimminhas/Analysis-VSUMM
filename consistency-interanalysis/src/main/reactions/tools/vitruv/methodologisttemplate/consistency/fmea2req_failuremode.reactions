@@ -1,0 +1,97 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fmea" as fmea
+import "http://edu.kit.sdq/dsis/metamodels/raaml/req" as req
+
+reactions: fmea2reqFailureMode
+in reaction to changes in fmea
+execute actions in req
+
+// =====================================================================
+// FMEA Item → Safety Requirements
+// High-RPN FMEA items should have corresponding technical safety
+// requirements. When FMEA identifies critical failures,
+// requirements must be created to address them.
+// =====================================================================
+
+reaction FMEAItemCreatedForReq {
+    after element fmea::FMEAItem inserted as root
+    call handleFMEAItemForReq(newValue)
+}
+
+routine handleFMEAItemForReq(fmea::FMEAItem item) {
+    match {
+        require absence of req::TechnicalSafetyRequirement corresponding to item
+    }
+    update {
+        val String userMsg = "FMEA Item '" + item.name + "' created. Create a TechnicalSafetyRequirement?"
+        val String[] selections = #[
+            "Create a TSR for this FMEA item.",
+            "Do not create a requirement."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createTSRForFMEA(item)
+        }
+    }
+}
+
+routine createTSRForFMEA(fmea::FMEAItem item) {
+    match {
+        require absence of req::TechnicalSafetyRequirement corresponding to item
+    }
+    create {
+        val tsr = new req::TechnicalSafetyRequirement
+    }
+    update {
+        println(">>> [FMEA→REQ] Creating TSR for FMEAItem: " + item.name)
+        tsr.name = "TSR_" + item.name
+        tsr.text = "Technical safety requirement for component: " + item.name
+        tsr.type = "technical_safety"
+        tsr.priority = "high"
+        tsr.status = "proposed"
+        persistProjectRelative(item, tsr, new File("").toString() + "interanalysis.req")
+        addCorrespondenceBetween(item, tsr)
+        item.verifiedBy.add(tsr)
+    }
+}
+
+// FMEAItem renamed → TSR renamed
+reaction FMEAItemRenamedForReq {
+    after attribute replaced at fmea::FMEAItem[name]
+    call renameTSR(affectedEObject)
+}
+
+routine renameTSR(fmea::FMEAItem item) {
+    match {
+        val tsr = retrieve req::TechnicalSafetyRequirement corresponding to item
+    }
+    update {
+        println(">>> [FMEA→REQ] Renaming TSR for: " + item.name)
+        tsr.name = "TSR_" + item.name
+    }
+}
+
+// ---------------------------------------------------------------------
+// Deletion (AIR6110 case study, Phase B extension): mirrors the creation
+// rule above. Deleting the source element deletes its corresponding element.
+// ---------------------------------------------------------------------
+
+reaction FMEAItemDeletedForReq {
+    after element fmea::FMEAItem deleted
+    call deleteTSROfItem(affectedEObject)
+}
+
+routine deleteTSROfItem(fmea::FMEAItem source) {
+    match {
+        val tsr = retrieve req::TechnicalSafetyRequirement corresponding to source
+    }
+    update {
+        println(">>> [FMEA->REQ] Deleting " + tsr.name)
+        removeObject(tsr)
+        removeCorrespondenceBetween(tsr, source)
+    }
+}

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<genmodel:GenModel xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore"
+    xmlns:genmodel="http://www.eclipse.org/emf/2002/GenModel" modelDirectory="/tools.vitruv.methodologisttemplate.model/target/generated-sources/ecore"
+    modelPluginID="tools.vitruv.methodologisttemplate.model" modelName="Core" rootExtendsClass="org.eclipse.emf.ecore.impl.MinimalEObjectImpl$Container"
+    importerID="org.eclipse.emf.importer.ecore" complianceLevel="17.0" copyrightFields="false"
+    operationReflection="true" importOrganizing="true">
+  <foreignModel>core.ecore</foreignModel>
+  <genPackages prefix="Core" disposableProviderFactory="true" ecorePackage="core.ecore#/">
+    <genClasses image="false" ecoreClass="core.ecore#//NamedElement">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute core.ecore#//NamedElement/id"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute core.ecore#//NamedElement/name"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute core.ecore#//NamedElement/description"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute core.ecore#//NamedElement/visibility"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="core.ecore#//Analysis">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference core.ecore#//Analysis/elements"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="core.ecore#//AbstractLibrary">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference core.ecore#//AbstractLibrary/elements"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="core.ecore#//CoreSafetyElement"/>
+    <genClasses ecoreClass="core.ecore#//Situation"/>
+    <genClasses ecoreClass="core.ecore#//FailureMode"/>
+    <genClasses ecoreClass="core.ecore#//Hazard"/>
+    <genClasses ecoreClass="core.ecore#//Error"/>
+    <genClasses ecoreClass="core.ecore#//Fault"/>
+    <genClasses image="false" ecoreClass="core.ecore#//ControllingMeasure">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute core.ecore#//ControllingMeasure/affects"/>
+    </genClasses>
+    <genClasses ecoreClass="core.ecore#//Detection"/>
+    <genClasses ecoreClass="core.ecore#//Recommendation"/>
+    <genClasses ecoreClass="core.ecore#//Mitigation"/>
+    <genClasses ecoreClass="core.ecore#//Prevention"/>
+    <genClasses image="false" ecoreClass="core.ecore#//State"/>
+    <genClasses ecoreClass="core.ecore#//FailureState"/>
+    <genClasses image="false" ecoreClass="core.ecore#//DirectedRelationship">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference core.ecore#//DirectedRelationship/source"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference core.ecore#//DirectedRelationship/target"/>
+    </genClasses>
+    <genClasses ecoreClass="core.ecore#//RelevantTo"/>
+    <genClasses ecoreClass="core.ecore#//PresentIn"/>
+    <genClasses ecoreClass="core.ecore#//Violates"/>
+    <genClasses image="false" ecoreClass="core.ecore#//Item">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference core.ecore#//Item/members"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference core.ecore#//Item/boundaryMembers"/>
+    </genClasses>
+    <genClasses ecoreClass="core.ecore#//SingleElementItem">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference core.ecore#//SingleElementItem/referencedElement"/>
+    </genClasses>
+    <genClasses ecoreClass="core.ecore#//ElementGroup">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute core.ecore#//ElementGroup/groupCriterion"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference core.ecore#//ElementGroup/orderedMembers"/>
+    </genClasses>
+    <genClasses ecoreClass="core.ecore#//ElementGroupBasedItem"/>
+    <genClasses image="false" ecoreClass="core.ecore#//AnySituation">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference core.ecore#//AnySituation/from"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference core.ecore#//AnySituation/to"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="core.ecore#//Factor"/>
+    <genClasses image="false" ecoreClass="core.ecore#//AbstractEvent">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute core.ecore#//AbstractEvent/likelihood"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="core.ecore#//DysfunctionalEvent">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference core.ecore#//DysfunctionalEvent/toError"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference core.ecore#//DysfunctionalEvent/fromError"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference core.ecore#//DysfunctionalEvent/error"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference core.ecore#//DysfunctionalEvent/failure"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference core.ecore#//DysfunctionalEvent/fault"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="core.ecore#//AbstractEffect">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute core.ecore#//AbstractEffect/severity"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="core.ecore#//UndesiredState"/>
+    <genClasses image="false" ecoreClass="core.ecore#//AbstractFailureMode">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute core.ecore#//AbstractFailureMode/detectability"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="core.ecore#//AbstractCause">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute core.ecore#//AbstractCause/occurrence"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference core.ecore#//AbstractCause/error"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="core.ecore#//Scenario">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference core.ecore#//Scenario/scenarioSteps"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference core.ecore#//Scenario/triggers"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="core.ecore#//AbstractRisk">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute core.ecore#//AbstractRisk/riskScore"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference core.ecore#//AbstractRisk/harms"/>
+    </genClasses>
+  </genPackages>
+</genmodel:GenModel>

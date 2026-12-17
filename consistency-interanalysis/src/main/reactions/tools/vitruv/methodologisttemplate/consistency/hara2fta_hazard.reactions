@@ -1,0 +1,159 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+import tools.vitruv.methodologisttemplate.fta.FtaDedup
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/hara" as hara
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fta" as fta
+
+reactions: hara2ftaHazard
+in reaction to changes in hara
+execute actions in fta
+
+// =====================================================================
+// HARA MalfunctioningBehaviour → FTA IntermediateEvent
+// Each malfunctioning behaviour identified in HARA becomes a
+// branch in the fault tree. This links hazard identification
+// to probabilistic failure analysis.
+// =====================================================================
+
+reaction MalfunctionCreatedForFta {
+    after element hara::MalfunctioningBehaviour inserted as root
+    call handleMalfunctionForFta(newValue)
+}
+
+routine handleMalfunctionForFta(hara::MalfunctioningBehaviour malfunction) {
+    match {
+        require absence of fta::IntermediateEvent corresponding to malfunction
+    }
+    update {
+        val String userMsg = "Malfunction '" + malfunction.name + "' identified. Create FTA IntermediateEvent?"
+        val String[] selections = #[
+            "Create FTA IntermediateEvent for this malfunction.",
+            "Do not create FTA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            // Per-component dedup (order-independent, name-keyed via FtaDedup):
+            // reuse the component's canonical FTA event if any reaction already
+            // created it; otherwise create it and register it.
+            val comp = FtaDedup.baseName(malfunction.name)
+            if (FtaDedup.has(comp)) {
+                linkFtaEventForMalfunction(malfunction)
+            } else {
+                createFtaEventForMalfunction(malfunction)
+            }
+        }
+    }
+}
+
+// Reuse path: a canonical FTA event for this component already exists (created
+// by whichever analysis/architecture reaction fired first). Fold the malfunction
+// into it instead of minting a parallel event.
+routine linkFtaEventForMalfunction(hara::MalfunctioningBehaviour malfunction) {
+    match {
+        require absence of fta::Event corresponding to malfunction
+    }
+    update {
+        val comp = FtaDedup.baseName(malfunction.name)
+        val canonical = FtaDedup.get(comp)
+        if (canonical !== null) {
+            println(">>> [HARA→FTA] Reusing canonical FTA event '" + canonical.name + "' for Malfunction: " + malfunction.name)
+            canonical.description = canonical.description + " | HARA: " + malfunction.name
+            addCorrespondenceBetween(malfunction, canonical)
+        }
+    }
+}
+
+routine createFtaEventForMalfunction(hara::MalfunctioningBehaviour malfunction) {
+    match {
+        require absence of fta::Event corresponding to malfunction
+    }
+    create {
+        val event = new fta::IntermediateEvent
+    }
+    update {
+        val comp = FtaDedup.baseName(malfunction.name)
+        println(">>> [HARA→FTA] Creating canonical FTA event for component: " + comp)
+        event.name = comp + "_Failure"
+        event.description = "Component failure: " + comp + " | HARA: " + malfunction.name
+        persistProjectRelative(malfunction, event, new File("").toString() + "interanalysis.fta")
+        addCorrespondenceBetween(malfunction, event)
+        FtaDedup.put(comp, event)
+    }
+}
+
+// ASIL Assignment → FTA TopEvent target (structural correspondence)
+reaction ASILCreatedForFta {
+    after element hara::ASILAssignment inserted as root
+    call handleASILForFta(newValue)
+}
+
+routine handleASILForFta(hara::ASILAssignment asil) {
+    match {
+        require absence of fta::TopEvent corresponding to asil
+    }
+    update {
+        val String userMsg = "ASIL Assignment '" + asil.name + "' (ASIL=" + asil.ASIL + ") created. Link to FTA TopEvent?"
+        val String[] selections = #[
+            "Create FTA TopEvent constrained by this ASIL.",
+            "Do not create FTA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createTopEventForASIL(asil)
+        }
+    }
+}
+
+routine createTopEventForASIL(hara::ASILAssignment asil) {
+    match {
+        require absence of fta::TopEvent corresponding to asil
+    }
+    create {
+        val topEvent = new fta::TopEvent
+    }
+    update {
+        println(">>> [HARA→FTA] Creating TopEvent for ASIL: " + asil.name)
+        topEvent.name = "TE_" + asil.name
+        topEvent.description = "Top event constrained by " + asil.name + " (ASIL " + asil.ASIL + ")"
+        persistProjectRelative(asil, topEvent, new File("").toString() + "interanalysis.fta")
+        addCorrespondenceBetween(asil, topEvent)
+    }
+}
+// =====================================================================
+// HARA ASIL -> FTA target probability of the corresponding top event: the allocated
+//   budget goes into targetProbability; the computed value in probability is left to ftaCompute
+//   ASIL D -> 1E-8 | ASIL C -> 1E-7 | ASIL B -> 1E-7 | ASIL A -> 1E-6
+//   QM -> no target (1.0)
+// Lives here rather than in a compute rule set because Vitruvius accepts
+// one change propagation specification per metamodel pair, and this rule
+// set already claims hara -> fta.
+// =====================================================================
+reaction ASILLevelChanged {
+    after attribute replaced at hara::ASILAssignment[ASIL]
+    call updateFtaTargetProbability(affectedEObject)
+}
+
+routine updateFtaTargetProbability(hara::ASILAssignment asilAssignment) {
+    match {
+        val topEvent = retrieve fta::TopEvent corresponding to asilAssignment
+    }
+    update {
+        val asilName = asilAssignment.ASIL.getName()
+        var double target = 1.0
+        if (asilName.equals("D")) {
+            target = 1.0E-8
+        } else if (asilName.equals("C")) {
+            target = 1.0E-7
+        } else if (asilName.equals("B")) {
+            target = 1.0E-7
+        } else if (asilName.equals("A")) {
+            target = 1.0E-6
+        }
+        println(">>> [HARA->FTA] ASIL " + asilName + " => target P=" + target + " on TopEvent '" + topEvent.name + "'")
+        topEvent.targetProbability = target
+    }
+}

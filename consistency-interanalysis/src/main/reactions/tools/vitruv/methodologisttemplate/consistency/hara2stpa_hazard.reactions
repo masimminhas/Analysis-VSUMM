@@ -1,0 +1,116 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/hara" as hara
+import "http://edu.kit.sdq/dsis/metamodels/raaml/stpa" as stpa
+
+reactions: hara2stpaHazard
+in reaction to changes in hara
+execute actions in stpa
+
+// =====================================================================
+// HARA Hazard → STPA Hazard/Loss
+// Hazards identified in HARA (ISO 26262) should be traceable to
+// hazards and losses in STPA. This ensures both analysis methods
+// work with the same hazard set.
+// =====================================================================
+
+reaction OperationalSituationCreatedForStpa {
+    after element hara::OperationalSituation inserted as root
+    call handleOpSitForStpa(newValue)
+}
+
+routine handleOpSitForStpa(hara::OperationalSituation opSit) {
+    match {
+        require absence of stpa::Loss corresponding to opSit
+    }
+    update {
+        val String userMsg = "Operational Situation '" + opSit.name + "' identified in HARA. Create STPA Loss?"
+        val String[] selections = #[
+            "Create a corresponding STPA Loss.",
+            "Do not create STPA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createStpaLoss(opSit)
+        }
+    }
+}
+
+routine createStpaLoss(hara::OperationalSituation opSit) {
+    match {
+        require absence of stpa::Loss corresponding to opSit
+    }
+    create {
+        val loss = new stpa::Loss
+    }
+    update {
+        println(">>> [HARA→STPA] Creating Loss for OperationalSituation: " + opSit.name)
+        loss.name = "L_" + opSit.name
+        loss.description = "STPA Loss derived from HARA operational situation: " + opSit.description
+        persistProjectRelative(opSit, loss, new File("").toString() + "interanalysis.stpa")
+        addCorrespondenceBetween(opSit, loss)
+    }
+}
+
+reaction MalfunctionCreatedForStpa {
+    after element hara::MalfunctioningBehaviour inserted as root
+    call handleMalfunctionForStpa(newValue)
+}
+
+routine handleMalfunctionForStpa(hara::MalfunctioningBehaviour malfunction) {
+    match {
+        require absence of stpa::UndesiredControlAction corresponding to malfunction
+    }
+    update {
+        val String userMsg = "Malfunctioning Behaviour '" + malfunction.name + "' identified. Create STPA UCA?"
+        val String[] selections = #[
+            "Create a corresponding STPA UndesiredControlAction.",
+            "Do not create STPA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createStpaUCA(malfunction)
+        }
+    }
+}
+
+routine createStpaUCA(hara::MalfunctioningBehaviour malfunction) {
+    match {
+        require absence of stpa::UndesiredControlAction corresponding to malfunction
+    }
+    create {
+        val uca = new stpa::UndesiredControlAction
+    }
+    update {
+        println(">>> [HARA→STPA] Creating UCA for Malfunction: " + malfunction.name)
+        uca.name = "UCA_" + malfunction.name
+        uca.description = "UCA derived from malfunctioning behaviour: " + malfunction.description
+        persistProjectRelative(malfunction, uca, new File("").toString() + "interanalysis.stpa")
+        addCorrespondenceBetween(malfunction, uca)
+    }
+}
+
+// ---------------------------------------------------------------------
+// Deletion (AIR6110 case study, Phase B extension): mirrors the creation
+// rule above. Deleting the source element deletes its corresponding element.
+// ---------------------------------------------------------------------
+
+reaction MalfunctionDeletedForStpa {
+    after element hara::MalfunctioningBehaviour deleted
+    call deleteUCAOfMalfunction(affectedEObject)
+}
+
+routine deleteUCAOfMalfunction(hara::MalfunctioningBehaviour source) {
+    match {
+        val uca = retrieve stpa::UndesiredControlAction corresponding to source
+    }
+    update {
+        println(">>> [HARA->STPA] Deleting " + uca.name)
+        removeObject(uca)
+        removeCorrespondenceBetween(uca, source)
+    }
+}

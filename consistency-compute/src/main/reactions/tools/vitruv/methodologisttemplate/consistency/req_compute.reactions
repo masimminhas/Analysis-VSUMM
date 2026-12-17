@@ -1,0 +1,51 @@
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/req" as req
+
+reactions: reqCompute
+in reaction to changes in req
+execute actions in req
+
+// =====================================================================
+// Requirements: ASIL inheritance along the derivation chain
+//   ISO 26262-3 7.4.2.8 a) and 26262-9 5.2: a requirement derived from a
+//   safety goal or from another safety requirement inherits its ASIL,
+//   unless it results from an ASIL decomposition (ISO 26262-9).
+//
+// The bridge replays the derivations of the case file as parentRequirement
+// links on the replayed roots (plain DeriveRequirement only; ASILDecompose
+// edges are skipped). The metamodel has no non-containing child reference,
+// so the children of a changed requirement are found by scanning the model
+// roots for requirements whose parent carries the changed requirement's
+// name. Name, not identity: the V-SUM may hold same-named twins of a
+// requirement (the case-file copy and the rule-created one), and the ASIL
+// arrives on whichever twin the HARA rule corresponds to. A child whose
+// ASIL already matches is left alone, which also ends the cascade.
+// =====================================================================
+
+reaction DependabilityASILChanged {
+    after attribute replaced at req::DependabilityRequirement[ASIL]
+    call inheritASIL(affectedEObject)
+}
+
+routine inheritASIL(req::DependabilityRequirement parent) {
+    update {
+        val rs = parent.eResource?.resourceSet
+        if (rs !== null && parent.name !== null) {
+            val resources = new java.util.ArrayList(rs.resources)
+            for (res : resources) {
+                val candidates = new java.util.ArrayList(res.contents)
+                for (candidate : candidates) {
+                    if (candidate instanceof req.DependabilityRequirement) {
+                        val child = candidate as req.DependabilityRequirement
+                        val p = child.parentRequirement
+                        if (p !== null && parent.name.equals(p.name) && child.ASIL != parent.ASIL) {
+                            child.ASIL = parent.ASIL
+                            println(">>> [REQ] ASIL " + parent.ASIL + " inherited by '" + child.name
+                                + "' (derived from '" + parent.name + "')")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

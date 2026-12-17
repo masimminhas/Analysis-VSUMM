@@ -1,0 +1,119 @@
+import java.io.File
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+import fmea.FMEAItem
+import rosmetamodel.RosmetamodelFactory
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fmea" as fmea
+import "http://vitruv.tools/methodologisttemplate/rosmetamodel" as ros
+
+reactions: raamlFmea2ros
+in reaction to changes in fmea
+execute actions in ros
+
+// =====================================================================
+// Scenario: RAAML FMEA Item -> ROS Node (optional)
+// =====================================================================
+reaction FMEAItemInsertedAsRoot {
+    after element fmea::FMEAItem inserted as root
+    call handleNewFMEAItemForROS(newValue)
+}
+
+// If an FMEA item starts getting assessed (RPNCalculation added),
+// ensure a corresponding ROS node exists (idempotent).
+reaction RPNCalculationInserted {
+    after element fmea::RPNCalculation inserted in fmea::FMEAItem[rpnCalculation]
+    call ensureRosNodeExists(affectedEObject)
+}
+
+routine handleNewFMEAItemForROS(fmea::FMEAItem fmeaItem) {
+    update {
+        val String userMsg = "A new FMEA Item was created. Do you want to create a corresponding ROS Node?"
+        val String[] selections = #[
+            "Create ROS Node.",
+            "Do not create a corresponding element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createROSNodeFromFMEA(fmeaItem)
+        }
+    }
+}
+
+routine ensureRosNodeExists(fmea::FMEAItem fmeaItem) {
+    match {
+        require absence of ros::ROSNode corresponding to fmeaItem
+    }
+    create {
+        val rosNode = new ros::ROSNode
+    }
+    update {
+        println(">>> Auto-creating ROS Node from FMEA Item (RPN started): " + fmeaItem.name)
+        rosNode.name = fmeaItem.name
+        persistProjectRelative(fmeaItem, rosNode, new File("").toString() + "example_from_raaml_fmea.ros")
+        addCorrespondenceBetween(fmeaItem, rosNode)
+    }
+}
+
+routine createROSNodeFromFMEA(fmea::FMEAItem fmeaItem) {
+    match {
+        require absence of ros::ROSNode corresponding to fmeaItem
+    }
+    create {
+        val rosNode = new ros::ROSNode
+    }
+    update {
+        println(">>> Creating ROS Node from FMEA Item: " + fmeaItem.name)
+        rosNode.name = fmeaItem.name
+        persistProjectRelative(fmeaItem, rosNode, new File("").toString() + "example_from_raaml_fmea.ros")
+        addCorrespondenceBetween(fmeaItem, rosNode)
+    }
+}
+
+reaction FMEAItemRenamedForRos {
+    after attribute replaced at fmea::FMEAItem[name]
+    call renameRosNodeFromFmea(affectedEObject)
+}
+
+routine renameRosNodeFromFmea(fmea::FMEAItem fmeaItem) {
+    match {
+        val rosNode = retrieve ros::ROSNode corresponding to fmeaItem
+    }
+    update {
+        println(">>> Renaming ROS Node from FMEA Item: " + fmeaItem.name)
+        rosNode.name = fmeaItem.name
+    }
+}
+
+// =====================================================================
+// AEB Scenario: Poor detection (DET >= 4) -> enhanced ROS monitoring
+// =====================================================================
+reaction FMEADetectionUpdated {
+    after attribute replaced at fmea::RPNCalculation[DET]
+    call enhanceRosMonitoring(affectedEObject)
+}
+
+routine enhanceRosMonitoring(fmea::RPNCalculation rpnCalc) {
+    match {
+        val rosNode = retrieve ros::ROSNode corresponding to rpnCalc.eContainer
+    }
+    update {
+        val fmeaItem = rpnCalc.eContainer as FMEAItem
+        println(">>> FMEA Detection updated for: " + fmeaItem.name + " | DET: " + rpnCalc.DET)
+
+        if (rpnCalc.DET >= 4.0) {
+            val has50Hz = rosNode.parameters.exists[it.name == "publish_rate_50Hz"]
+            if (!has50Hz) {
+                val rateParam = RosmetamodelFactory.eINSTANCE.createROSParameter()
+                rateParam.name = "publish_rate_50Hz"
+                rosNode.parameters.add(rateParam)
+            }
+
+            val hasDiagnostics = rosNode.parameters.exists[it.name == "req_topic_/brake/diagnostics"]
+            if (!hasDiagnostics) {
+                val diagParam = RosmetamodelFactory.eINSTANCE.createROSParameter()
+                diagParam.name = "req_topic_/brake/diagnostics"
+                rosNode.parameters.add(diagParam)
+            }
+        }
+    }
+}

@@ -1,0 +1,158 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/hara" as hara
+import "http://vitruv.tools/methodologisttemplate/sysml" as sysml
+
+reactions: raamlHara2sysml
+in reaction to changes in hara
+execute actions in sysml
+
+// =====================================================================
+// Scenario 9: HARA ASILAssignment -> SysML Requirement
+// When an ASIL is assigned to a hazardous event, create a
+// corresponding SysML Requirement capturing the safety integrity need.
+// =====================================================================
+
+reaction ASILAssignmentInserted {
+    after element hara::ASILAssignment inserted as root
+    call handleASILAssignment(newValue)
+}
+
+routine handleASILAssignment(hara::ASILAssignment asilAssignment) {
+    match {
+        require absence of sysml::Requirement corresponding to asilAssignment
+    }
+    update {
+        val String userMsg = "An ASIL Assignment (ASIL=" + asilAssignment.ASIL + ") was created. Create a corresponding SysML Requirement?"
+        val String[] selections = #[
+            "Create a SysML Requirement reflecting this ASIL assignment.",
+            "Do not create a corresponding element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createRequirementFromASIL(asilAssignment)
+        }
+    }
+}
+
+routine createRequirementFromASIL(hara::ASILAssignment asilAssignment) {
+    match {
+        require absence of sysml::Requirement corresponding to asilAssignment
+    }
+    create {
+        val requirement = new sysml::Requirement
+    }
+    update {
+        println(">>> Creating SysML Requirement from ASIL Assignment: " + asilAssignment.name)
+        requirement.name = asilAssignment.name
+        requirement.text = "Safety requirement derived from HARA: ASIL " + asilAssignment.ASIL + ". " + asilAssignment.description
+        persistProjectRelative(asilAssignment, requirement, new File("").toString() + "example_hara.sysml")
+        addCorrespondenceBetween(asilAssignment, requirement)
+    }
+}
+
+// =====================================================================
+// Scenario 9: HARA OperationalSituation -> SysML Use Case context
+// When an operational situation is defined, it provides context
+// for system requirements.
+// =====================================================================
+
+reaction OperationalSituationInserted {
+    after element hara::OperationalSituation inserted as root
+    call handleOperationalSituation(newValue)
+}
+
+routine handleOperationalSituation(hara::OperationalSituation opSit) {
+    match {
+        require absence of sysml::Requirement corresponding to opSit
+    }
+    update {
+        val String userMsg = "An Operational Situation '" + opSit.name + "' was identified. Create a SysML Requirement to address this scenario?"
+        val String[] selections = #[
+            "Create a SysML Requirement for this operational scenario.",
+            "Do not create a corresponding element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createRequirementFromOpSit(opSit)
+        }
+    }
+}
+
+routine createRequirementFromOpSit(hara::OperationalSituation opSit) {
+    match {
+        require absence of sysml::Requirement corresponding to opSit
+    }
+    create {
+        val requirement = new sysml::Requirement
+    }
+    update {
+        println(">>> Creating SysML Requirement from Operational Situation: " + opSit.name)
+        requirement.name = "REQ_" + opSit.name
+        requirement.text = "System shall operate safely in operational situation: " + opSit.description
+        persistProjectRelative(opSit, requirement, new File("").toString() + "example_hara.sysml")
+        addCorrespondenceBetween(opSit, requirement)
+    }
+}
+
+reaction ASILAssignmentRenamed {
+    after attribute replaced at hara::ASILAssignment[name]
+    call renameRequirementFromASIL(affectedEObject)
+}
+
+routine renameRequirementFromASIL(hara::ASILAssignment asilAssignment) {
+    match {
+        val requirement = retrieve sysml::Requirement corresponding to asilAssignment
+    }
+    update {
+        println(">>> Renaming SysML Requirement from ASIL Assignment: " + asilAssignment.name)
+        requirement.name = asilAssignment.name
+    }
+}
+
+reaction ASILAssignmentChanged {
+    after attribute replaced at hara::ASILAssignment[ASIL]
+    call updateRequirementTextFromASIL(affectedEObject)
+}
+
+routine updateRequirementTextFromASIL(hara::ASILAssignment asilAssignment) {
+    match {
+        val requirement = retrieve sysml::Requirement corresponding to asilAssignment
+    }
+    update {
+        requirement.text = "Safety requirement derived from HARA: ASIL " + asilAssignment.ASIL + ". " + asilAssignment.description
+    }
+}
+
+reaction OperationalSituationRenamed {
+    after attribute replaced at hara::OperationalSituation[name]
+    call renameRequirementFromOpSit(affectedEObject)
+}
+
+routine renameRequirementFromOpSit(hara::OperationalSituation opSit) {
+    match {
+        val requirement = retrieve sysml::Requirement corresponding to opSit
+    }
+    update {
+        println(">>> Renaming SysML Requirement from Operational Situation: " + opSit.name)
+        requirement.name = "REQ_" + opSit.name
+    }
+}
+
+reaction OperationalSituationDescriptionChanged {
+    after attribute replaced at hara::OperationalSituation[description]
+    call updateRequirementTextFromOpSit(affectedEObject)
+}
+
+routine updateRequirementTextFromOpSit(hara::OperationalSituation opSit) {
+    match {
+        val requirement = retrieve sysml::Requirement corresponding to opSit
+    }
+    update {
+        requirement.text = "System shall operate safely in operational situation: " + opSit.description
+    }
+}

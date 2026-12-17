@@ -1,0 +1,293 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+import sysml.Block
+import rosmetamodel.RosmetamodelFactory
+
+import  "http://vitruv.tools/methodologisttemplate/sysml" as sysml
+import  "http://vitruv.tools/methodologisttemplate/rosmetamodel" as ros
+reactions: sysml2ros
+in reaction to changes in sysml
+execute actions in ros
+
+// insert a System, which is the root element of model, into an instance of model
+// as a reaction, an element of type Root should be created, persisted relatively,
+// and a correspondence should be added (see the called routine)
+reaction BlockInsertedAsRoot {
+	after element sysml::Block inserted as root
+  // newValue refers to the newly inserted element of type System (provided by the reactions runtime environment at runtime)
+	call createAndRegisterRoot(newValue)
+}
+
+routine createAndRegisterRoot(sysml::Block block) {
+	match {
+    // we do only want to create a new corresponding Root if we not have one already and the old one has, e.g., only been moved
+		require absence of ros::ROSNode corresponding to block
+    require absence of ros::ROSTopicConnection corresponding to block
+	}
+	update {
+  println("New Block added to system. executing reaction.")
+  val String userMsg = "A new SysML block was created. Do you wish to create a corresponding ROSNode, ROSTopicConnection, or nothing?"
+		val String[] selections = #[
+			"Create a corresponding ROSNode with the same name.",
+			"Create a corresponding ROSTopicConnection with the same name.",
+			"Do not create a corresponding element."
+		]
+    val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+			WindowModality.MODAL).startInteraction()
+		switch (selected) {
+			case 0:
+				createROSNode(block)
+			case 1:
+				createROSTopicConnection(block)
+			// case selections.get(2):
+				// do nothing as requested
+		}
+	}
+}
+
+routine createROSNode(sysml::Block block) {
+match {
+    require absence of ros::ROSNode corresponding to block
+}
+create {
+    val rosNode = new ros::ROSNode
+}
+update {
+    println("add ros block")
+    rosNode.name = block.name
+    // save the newly created Root element at the specified location
+    persistProjectRelative(block, rosNode, new File("").toString() + "example.ros")
+    // register the correspondence so we can find mRoot later, if we modify something in system and need to adapt mRoot accordingly
+		addCorrespondenceBetween(block, rosNode)
+}
+}
+
+routine createROSTopicConnection(sysml::Block block) {
+match {
+    require absence of ros::ROSTopicConnection corresponding to block
+}
+create {
+    val rosTopicConnection = new ros::ROSTopicConnection
+}
+update {
+    println("add ros topic")
+    rosTopicConnection.name = block.name
+    // save the newly created Root element at the specified location
+    persistProjectRelative(block, rosTopicConnection, new File("").toString() + "example.ros")
+    // register the correspondence so we can find mRoot later, if we modify something in system and need to adapt mRoot accordingly
+		addCorrespondenceBetween(block, rosTopicConnection)
+}
+}
+
+reaction ValuePropertyInserted {
+    after element sysml::ValueProperty inserted in sysml::Block[values]
+
+    call createROSParameter(affectedEObject, newValue)
+}
+
+routine createROSParameter(sysml::Block block, sysml::ValueProperty valueProp) {
+    match {
+        val rosNode = retrieve ros::ROSNode corresponding to block
+        require absence of ros::ROSParameter corresponding to valueProp
+    }
+    create {
+        val rosParam = new ros::ROSParameter
+    }
+    update {
+        println(">>> Generating ROSParameter for ValueProperty: " + valueProp.name)
+        rosParam.name = valueProp.name
+        rosNode.parameters.add(rosParam)
+        addCorrespondenceBetween(valueProp, rosParam)
+    }
+}
+
+reaction BlockRenamed {
+    after attribute replaced at sysml::Block[name]
+    call renameROSNode(affectedEObject)
+}
+
+routine renameROSNode(sysml::Block block) {
+    match {
+        val rosNode = retrieve ros::ROSNode corresponding to block
+    }
+    update {
+        println(">>> Renaming ROS Node to match SysML Block: " + block.name)
+        rosNode.name = block.name
+    }
+}
+
+reaction BlockRenamedForRosTopic {
+    after attribute replaced at sysml::Block[name]
+    call renameROSTopicFromBlock(affectedEObject)
+}
+
+routine renameROSTopicFromBlock(sysml::Block block) {
+    match {
+        val rosTopic = retrieve ros::ROSTopicConnection corresponding to block
+    }
+    update {
+        println(">>> Renaming ROS topic connection to match SysML Block: " + block.name)
+        rosTopic.name = block.name
+    }
+}
+
+reaction ConnectorInsertedInBlock {
+    after element sysml::Connector inserted in sysml::Block[connectors]
+    call handleConnectorForRosTopic(affectedEObject, newValue)
+}
+
+routine handleConnectorForRosTopic(sysml::Block owningBlock, sysml::Connector connector) {
+    update {
+        val String userMsg = "A SysML connector '" + connector.name +
+            "' was created. Do you want to create a corresponding ROS topic with publisher/subscriber endpoints?"
+        val String[] selections = #[
+            "Create ROSTopicConnection and communication endpoints.",
+            "Do not create ROS topic artifacts."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            val end0 = if (connector.ends.size > 0) connector.ends.get(0) else null
+            val end1 = if (connector.ends.size > 1) connector.ends.get(1) else null
+
+            val block0 = if (end0 !== null && end0.partWithPort !== null && end0.partWithPort.type instanceof Block) {
+                end0.partWithPort.type as Block
+            } else if (end0 !== null && end0.role !== null && end0.role.eContainer instanceof Block) {
+                end0.role.eContainer as Block
+            } else {
+                owningBlock
+            }
+
+            val block1 = if (end1 !== null && end1.partWithPort !== null && end1.partWithPort.type instanceof Block) {
+                end1.partWithPort.type as Block
+            } else if (end1 !== null && end1.role !== null && end1.role.eContainer instanceof Block) {
+                end1.role.eContainer as Block
+            } else {
+                owningBlock
+            }
+
+            wireConnectorToRosTopic(connector, block0, block1)
+        }
+    }
+}
+
+routine wireConnectorToRosTopic(sysml::Connector connector, sysml::Block block0, sysml::Block block1) {
+    match {
+        val ros0 = retrieve ros::ROSNode corresponding to block0
+        val ros1 = retrieve ros::ROSNode corresponding to block1
+        require absence of ros::ROSTopicConnection corresponding to connector
+    }
+    create {
+        val topic = new ros::ROSTopicConnection
+        val pub = new ros::Publisher
+        val sub = new ros::Subscriber
+    }
+    update {
+        println(">>> Creating ROS topic for SysML connector: " + connector.name)
+        topic.name = connector.name
+
+        val msg = RosmetamodelFactory.eINSTANCE.createROSMsgDataStructure()
+        msg.name = connector.name + "Msg"
+        if (ros0.eResource !== null) {
+            ros0.eResource.contents.add(msg)
+        }
+        topic.messageType = msg
+
+        pub.name = connector.name + "Publisher"
+        pub.topicOrServiceName = "/" + connector.name
+        pub.messageType = msg
+        ros0.publishers.add(pub)
+
+        sub.name = connector.name + "Subscriber"
+        sub.topicOrServiceName = "/" + connector.name
+        sub.messageType = msg
+        ros1.subscribers.add(sub)
+
+        persistProjectRelative(ros0, topic, new File("").toString() + "example.ros")
+        addCorrespondenceBetween(connector, topic)
+    }
+}
+
+reaction ConnectorRenamed {
+    after attribute replaced at sysml::Connector[name]
+    call syncRosTopicNameFromConnector(affectedEObject)
+}
+
+routine syncRosTopicNameFromConnector(sysml::Connector connector) {
+    match {
+        val topic = retrieve ros::ROSTopicConnection corresponding to connector
+    }
+    update {
+        println(">>> Renaming ROS topic to match SysML connector: " + connector.name)
+        val oldTopicName = topic.name
+        val end0 = if (connector.ends.size > 0) connector.ends.get(0) else null
+        val end1 = if (connector.ends.size > 1) connector.ends.get(1) else null
+        val block0 = if (end0 !== null && end0.partWithPort !== null && end0.partWithPort.type instanceof Block) {
+            end0.partWithPort.type as Block
+        } else if (end0 !== null && end0.role !== null && end0.role.eContainer instanceof Block) {
+            end0.role.eContainer as Block
+        } else {
+            connector.eContainer as Block
+        }
+        val block1 = if (end1 !== null && end1.partWithPort !== null && end1.partWithPort.type instanceof Block) {
+            end1.partWithPort.type as Block
+        } else if (end1 !== null && end1.role !== null && end1.role.eContainer instanceof Block) {
+            end1.role.eContainer as Block
+        } else {
+            block0
+        }
+
+        topic.name = connector.name
+        for (publisher : topic.publishers) {
+            publisher.topicOrServiceName = "/" + connector.name
+        }
+        for (subscriber : topic.subscribers) {
+            subscriber.topicOrServiceName = "/" + connector.name
+        }
+        syncEndpointNamesFromConnector(block0, block1, topic, oldTopicName, connector.name)
+    }
+}
+
+routine syncEndpointNamesFromConnector(
+    sysml::Block block0,
+    sysml::Block block1,
+    ros::ROSTopicConnection topic,
+    String oldTopicName,
+    String newTopicName
+) {
+    match {
+        val ros0 = retrieve ros::ROSNode corresponding to block0
+        val ros1 = retrieve ros::ROSNode corresponding to block1
+    }
+    update {
+        for (publisher : ros0.publishers) {
+            if (publisher.messageType == topic.messageType || publisher.topicOrServiceName == "/" + oldTopicName) {
+                publisher.topicOrServiceName = "/" + newTopicName
+            }
+        }
+        for (subscriber : ros1.subscribers) {
+            if (subscriber.messageType == topic.messageType || subscriber.topicOrServiceName == "/" + oldTopicName) {
+                subscriber.topicOrServiceName = "/" + newTopicName
+            }
+        }
+    }
+}
+
+// Block deleted -> delete ROSNode
+// (ISO 26262-8 Cl.6: consistency on deletion)
+reaction BlockDeletedForRos {
+    after element sysml::Block deleted
+    call deleteROSNode(affectedEObject)
+}
+
+routine deleteROSNode(sysml::Block block) {
+    match {
+        val rosNode = retrieve ros::ROSNode corresponding to block
+    }
+    update {
+        println(">>> Deleting ROS Node for deleted Block: " + block.name)
+        removeObject(rosNode)
+        removeCorrespondenceBetween(rosNode, block)
+    }
+}

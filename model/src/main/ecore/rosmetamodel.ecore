@@ -1,0 +1,428 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ecore:EPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" name="rosmetamodel" nsURI="http://vitruv.tools/methodologisttemplate/rosmetamodel"
+    nsPrefix="rosmetamodel">
+  <eClassifiers xsi:type="ecore:EClass" name="NamedElement" abstract="true">
+    <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+      <details key="documentation" value="Base class for all named elements"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="description" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSElement" abstract="true" eSuperTypes="#//NamedElement">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="meros.version" value="4.0.0"/>
+      <details key="sysml.baseMetaclass" value="Block"/>
+    </eAnnotations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EEnum" name="ReliabilityPolicy">
+    <eLiterals name="BestEffort"/>
+    <eLiterals name="Reliable" value="1"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EEnum" name="DurabilityPolicy">
+    <eLiterals name="Volatile"/>
+    <eLiterals name="TransientLocal" value="1"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EEnum" name="HistoryPolicy">
+    <eLiterals name="KeepLast"/>
+    <eLiterals name="KeepAll" value="1"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EEnum" name="ParameterType">
+    <eLiterals name="String"/>
+    <eLiterals name="Int" value="1"/>
+    <eLiterals name="Double" value="2"/>
+    <eLiterals name="Bool" value="3"/>
+    <eLiterals name="StringArray" value="4"/>
+    <eLiterals name="IntArray" value="5"/>
+    <eLiterals name="DoubleArray" value="6"/>
+    <eLiterals name="BoolArray" value="7"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EEnum" name="DependencyType">
+    <eLiterals name="Build"/>
+    <eLiterals name="BuildExport" value="1"/>
+    <eLiterals name="Exec" value="2"/>
+    <eLiterals name="Test" value="3"/>
+    <eLiterals name="BuildTool" value="4"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="DataStructure" abstract="true" eSuperTypes="#//NamedElement">
+    <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+      <details key="documentation" value="Base class for ROS data structures"/>
+    </eAnnotations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="MessageField" eSuperTypes="#//NamedElement">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="type" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="isArray" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean"
+        defaultValueLiteral="false"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="arraySize" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"
+        defaultValueLiteral="-1"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="defaultValue" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSMsgDataStructure" eSuperTypes="#//DataStructure">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="MsgStruct"/>
+      <details key="file.extension" value=".msg"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="fields" upperBound="-1"
+        eType="#//MessageField" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ServiceRequest" eSuperTypes="#//NamedElement">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="fields" upperBound="-1"
+        eType="#//MessageField" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ServiceResponse" eSuperTypes="#//NamedElement">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="fields" upperBound="-1"
+        eType="#//MessageField" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSSrvDataStructure" eSuperTypes="#//DataStructure">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="SrvStruct"/>
+      <details key="file.extension" value=".srv"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="request" lowerBound="1"
+        eType="#//ServiceRequest" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="response" lowerBound="1"
+        eType="#//ServiceResponse" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ActionGoal" eSuperTypes="#//NamedElement">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="fields" upperBound="-1"
+        eType="#//MessageField" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ActionResult" eSuperTypes="#//NamedElement">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="fields" upperBound="-1"
+        eType="#//MessageField" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ActionFeedback" eSuperTypes="#//NamedElement">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="fields" upperBound="-1"
+        eType="#//MessageField" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSActionDataStructure" eSuperTypes="#//DataStructure">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="ActionStruct"/>
+      <details key="file.extension" value=".action"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="goal" lowerBound="1" eType="#//ActionGoal"
+        containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="result" lowerBound="1"
+        eType="#//ActionResult" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="feedback" lowerBound="1"
+        eType="#//ActionFeedback" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="QoSProfile">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="ros.version" value="ROS2"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="reliability" eType="#//ReliabilityPolicy"
+        defaultValueLiteral="Reliable"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="durability" eType="#//DurabilityPolicy"
+        defaultValueLiteral="Volatile"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="history" eType="#//HistoryPolicy"
+        defaultValueLiteral="KeepLast"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="depth" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"
+        defaultValueLiteral="10"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="CommunicationEndpoint" abstract="true"
+      eSuperTypes="#//NamedElement">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="topicOrServiceName" lowerBound="1"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="qosProfile" eType="#//QoSProfile"
+        containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Publisher" eSuperTypes="#//CommunicationEndpoint">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="Publisher"/>
+      <details key="communication.role" value="source"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="messageType" lowerBound="1"
+        eType="#//ROSMsgDataStructure"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Subscriber" eSuperTypes="#//CommunicationEndpoint">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="Subscriber"/>
+      <details key="communication.role" value="sink"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="messageType" lowerBound="1"
+        eType="#//ROSMsgDataStructure"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ServiceServer" eSuperTypes="#//CommunicationEndpoint">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="ServiceServer"/>
+      <details key="communication.role" value="server"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="serviceType" lowerBound="1"
+        eType="#//ROSSrvDataStructure"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ServiceClient" eSuperTypes="#//CommunicationEndpoint">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="ServiceClient"/>
+      <details key="communication.role" value="client"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="serviceType" lowerBound="1"
+        eType="#//ROSSrvDataStructure"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ActionServer" eSuperTypes="#//CommunicationEndpoint">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="ActionServer"/>
+      <details key="communication.role" value="server"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="actionType" lowerBound="1"
+        eType="#//ROSActionDataStructure"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ActionClient" eSuperTypes="#//CommunicationEndpoint">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="ActionClient"/>
+      <details key="communication.role" value="client"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="actionType" lowerBound="1"
+        eType="#//ROSActionDataStructure"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSParameter" eSuperTypes="#//NamedElement">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="Parameter"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="type" eType="#//ParameterType"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="defaultValue" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="SourcesContainer" abstract="true" eSuperTypes="#//NamedElement">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="SourcesContain"/>
+    </eAnnotations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="PackageDependency">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="targetPackage" lowerBound="1"
+        eType="#//ROSSPackage"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="dependencyType" eType="#//DependencyType"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="BuildFile" abstract="true" eSuperTypes="#//NamedElement"/>
+  <eClassifiers xsi:type="ecore:EClass" name="CMakeLists" eSuperTypes="#//BuildFile">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="file.name" value="CMakeLists.txt"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="cmakeMinimumRequired" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="XMLPackage" eSuperTypes="#//BuildFile">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="file.name" value="package.xml"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="format" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"
+        defaultValueLiteral="3"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSSPackage" eSuperTypes="#//SourcesContainer">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="Package"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="workspace" eType="#//ROSWorkspace"
+        eOpposite="#//ROSWorkspace/packages"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="nodes" upperBound="-1"
+        eType="#//ROSNode" eOpposite="#//ROSNode/package"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="dataStructures" upperBound="-1"
+        eType="#//DataStructure" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="dependencies" upperBound="-1"
+        eType="#//PackageDependency" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="buildFiles" upperBound="-1"
+        eType="#//BuildFile" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="version" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="maintainer" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="license" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSMetaPackage" eSuperTypes="#//ROSSPackage">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="MetaPackage"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="groupedPackages" upperBound="-1"
+        eType="#//ROSSPackage"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSWorkspace" eSuperTypes="#//SourcesContainer">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="Workspace"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="packages" upperBound="-1"
+        eType="#//ROSSPackage" containment="true" eOpposite="#//ROSSPackage/workspace"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="repositories" upperBound="-1"
+        eType="#//Repository" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Repository" eSuperTypes="#//SourcesContainer">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="Repository"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="url" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="version" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="submodules" upperBound="-1"
+        eType="#//Repository" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="packages" upperBound="-1"
+        eType="#//ROSSPackage" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="groupOfPackages" upperBound="-1"
+        eType="#//GroupOfPackages" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="GroupOfPackages" eSuperTypes="#//SourcesContainer">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="GpPackages"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="packages" lowerBound="1"
+        upperBound="-1" eType="#//ROSSPackage"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSNamespace" eSuperTypes="#//NamedElement">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="NameSpace"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="components" upperBound="-1"
+        eType="#//RunningSystemComponent" eOpposite="#//RunningSystemComponent/namespace"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="connections" upperBound="-1"
+        eType="#//ROSConnection" eOpposite="#//ROSConnection/namespace"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="childNamespaces" upperBound="-1"
+        eType="#//ROSNamespace" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="parameters" upperBound="-1"
+        eType="#//ROSParameter" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="RunningSystemComponent" abstract="true"
+      eSuperTypes="#//ROSElement">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="RunSystemCompon"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="namespace" eType="#//ROSNamespace"
+        eOpposite="#//ROSNamespace/components"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSNode" eSuperTypes="#//RunningSystemComponent">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="Node"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="package" eType="#//ROSSPackage"
+        eOpposite="#//ROSSPackage/nodes"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="publishers" upperBound="-1"
+        eType="#//Publisher" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="subscribers" upperBound="-1"
+        eType="#//Subscriber" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="serviceServers" upperBound="-1"
+        eType="#//ServiceServer" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="serviceClients" upperBound="-1"
+        eType="#//ServiceClient" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="actionServers" upperBound="-1"
+        eType="#//ActionServer" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="actionClients" upperBound="-1"
+        eType="#//ActionClient" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="parameters" upperBound="-1"
+        eType="#//ROSParameter" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="nodelets" upperBound="-1"
+        eType="#//ROSNodelet" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="componentContainers" upperBound="-1"
+        eType="#//ROSComponentContainer" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSNodelet" eSuperTypes="#//RunningSystemComponent">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="Nodelet"/>
+      <details key="ros.version" value="ROS1"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="publishers" upperBound="-1"
+        eType="#//Publisher" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="subscribers" upperBound="-1"
+        eType="#//Subscriber" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="serviceServers" upperBound="-1"
+        eType="#//ServiceServer" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="serviceClients" upperBound="-1"
+        eType="#//ServiceClient" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSComponentContainer" eSuperTypes="#//RunningSystemComponent">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="ComponContain"/>
+      <details key="ros.version" value="ROS2"/>
+    </eAnnotations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSMaster" eSuperTypes="#//ROSNode">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="ros.specialNode" value="Master"/>
+      <details key="ros.version" value="ROS1"/>
+    </eAnnotations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSOUT" eSuperTypes="#//ROSNode">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="ros.specialNode" value="ROSOUT"/>
+    </eAnnotations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="MicroROSNode" eSuperTypes="#//ROSNode">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="MicroNode"/>
+      <details key="ros.platform" value="microROS"/>
+    </eAnnotations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSConnection" abstract="true" eSuperTypes="#//NamedElement">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="RosConn"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="namespace" eType="#//ROSNamespace"
+        eOpposite="#//ROSNamespace/connections"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSTopicConnection" eSuperTypes="#//ROSConnection">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="TopicConn"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="messageType" lowerBound="1"
+        eType="#//ROSMsgDataStructure"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="publishers" upperBound="-1"
+        eType="#//Publisher"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="subscribers" upperBound="-1"
+        eType="#//Subscriber"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSServiceConnection" eSuperTypes="#//ROSConnection">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="ServiceConn"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="serviceType" lowerBound="1"
+        eType="#//ROSSrvDataStructure"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="server" lowerBound="1"
+        eType="#//ServiceServer"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="clients" upperBound="-1"
+        eType="#//ServiceClient"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSActionConnection" eSuperTypes="#//ROSConnection">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="ActionConn"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="actionType" lowerBound="1"
+        eType="#//ROSActionDataStructure"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="server" lowerBound="1"
+        eType="#//ActionServer"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="clients" upperBound="-1"
+        eType="#//ActionClient"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="Hardware" eSuperTypes="#//ROSElement">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="Hardware"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="type" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="model" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="System" eSuperTypes="#//ROSElement">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="System"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="components" upperBound="-1"
+        eType="#//RunningSystemComponent" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="subsystems" upperBound="-1"
+        eType="#//System" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="hardware" upperBound="-1"
+        eType="#//Hardware" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="namespaces" upperBound="-1"
+        eType="#//ROSNamespace" containment="true"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="CommunicationChannel" eSuperTypes="#//System">
+    <eAnnotations source="http://edu.kit.sdq.dsis/meros/profile">
+      <details key="sysml.stereotype" value="CommChannel"/>
+    </eAnnotations>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="ROSModel">
+    <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+      <details key="documentation" value="Root container for a ROS system model"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="workspaces" upperBound="-1"
+        eType="#//ROSWorkspace" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="systems" upperBound="-1"
+        eType="#//System" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="namespaces" upperBound="-1"
+        eType="#//ROSNamespace" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="topics" upperBound="-1"
+        eType="#//ROSTopicConnection" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="services" upperBound="-1"
+        eType="#//ROSServiceConnection" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="actions" upperBound="-1"
+        eType="#//ROSActionConnection" containment="true"/>
+  </eClassifiers>
+</ecore:EPackage>

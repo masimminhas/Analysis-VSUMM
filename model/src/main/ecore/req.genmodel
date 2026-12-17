@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<genmodel:GenModel xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore"
+    xmlns:genmodel="http://www.eclipse.org/emf/2002/GenModel" modelDirectory="/tools.vitruv.methodologisttemplate.model/target/generated-sources/ecore"
+    modelPluginID="tools.vitruv.methodologisttemplate.model" modelName="Req" rootExtendsClass="org.eclipse.emf.ecore.impl.MinimalEObjectImpl$Container"
+    importerID="org.eclipse.emf.importer.ecore" complianceLevel="17.0" copyrightFields="false"
+    usedGenPackages="core.genmodel#//core hara.genmodel#//hara" operationReflection="true"
+    importOrganizing="true">
+  <foreignModel>req.ecore</foreignModel>
+  <genPackages prefix="Req" disposableProviderFactory="true" ecorePackage="req.ecore#/">
+    <genClasses ecoreClass="req.ecore#//Requirement">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute req.ecore#//Requirement/text"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute req.ecore#//Requirement/type"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute req.ecore#//Requirement/priority"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute req.ecore#//Requirement/status"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference req.ecore#//Requirement/relatedElements"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference req.ecore#//Requirement/parentRequirement"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference req.ecore#//Requirement/childRequirements"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="req.ecore#//RequirementComponent">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference req.ecore#//RequirementComponent/haraOwner"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="req.ecore#//Abstraction"/>
+    <genClasses ecoreClass="req.ecore#//DeriveRequirement">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference req.ecore#//DeriveRequirement/source"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference req.ecore#//DeriveRequirement/target"/>
+    </genClasses>
+    <genClasses ecoreClass="req.ecore#//IndependenceRequirement"/>
+    <genClasses ecoreClass="req.ecore#//ASILDecompose"/>
+    <genClasses ecoreClass="req.ecore#//Satisfy">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference req.ecore#//Satisfy/source"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference req.ecore#//Satisfy/target"/>
+    </genClasses>
+    <genClasses ecoreClass="req.ecore#//UserInfoRequirement"/>
+    <genClasses ecoreClass="req.ecore#//RecoveryRequirement"/>
+    <genClasses ecoreClass="req.ecore#//DependabilityRequirement">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute req.ecore#//DependabilityRequirement/ASIL"/>
+    </genClasses>
+    <genClasses ecoreClass="req.ecore#//FunctionalSafetyRequirement"/>
+    <genClasses ecoreClass="req.ecore#//SoftwareSafetyRequirement"/>
+    <genClasses ecoreClass="req.ecore#//HardwareSafetyRequirement"/>
+    <genClasses ecoreClass="req.ecore#//TechnicalSafetyRequirement"/>
+    <genClasses ecoreClass="req.ecore#//SafetyGoal"/>
+    <genClasses image="false" ecoreClass="req.ecore#//Dependency">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference req.ecore#//Dependency/source"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference req.ecore#//Dependency/target"/>
+    </genClasses>
+    <genClasses ecoreClass="req.ecore#//SafeState"/>
+    <genClasses ecoreClass="req.ecore#//OperatingMode"/>
+    <genClasses ecoreClass="req.ecore#//HazardAndRiskAssessment">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference req.ecore#//HazardAndRiskAssessment/haraRequirements"/>
+    </genClasses>
+    <genClasses ecoreClass="req.ecore#//ISO26262SafetyRequirementTemplate">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute req.ecore#//ISO26262SafetyRequirementTemplate/FTTI"/>
+    </genClasses>
+    <genClasses ecoreClass="req.ecore#//RequirementsModel">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference req.ecore#//RequirementsModel/requirements"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference req.ecore#//RequirementsModel/derivations"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference req.ecore#//RequirementsModel/satisfactions"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference req.ecore#//RequirementsModel/dependencies"/>
+    </genClasses>
+  </genPackages>
+</genmodel:GenModel>

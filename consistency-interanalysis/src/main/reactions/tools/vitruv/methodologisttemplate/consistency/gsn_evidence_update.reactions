@@ -1,0 +1,101 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fta" as fta
+import "http://edu.kit.sdq/dsis/metamodels/raaml/gsn" as gsn
+
+reactions: gsnEvidenceFromFta
+in reaction to changes in fta
+execute actions in gsn
+
+// =====================================================================
+// FTA TopEvent → GSN Goal + Solution (evidence)
+// The Goal carries the target probability; the Solution carries the
+// actual analysis result. Goal.status is the homologation verdict:
+// WITHIN_TARGET / EXCEEDS_TARGET / UNKNOWN.
+// On any change to TopEvent.probability we re-evaluate against
+// Goal.targetProbability, keeping the safety case in sync.
+// =====================================================================
+
+reaction TopEventCreatedForGSN {
+    after element fta::TopEvent inserted as root
+    call handleTopEventForGSN(newValue)
+}
+
+routine handleTopEventForGSN(fta::TopEvent topEvent) {
+    match {
+        require absence of gsn::Solution corresponding to topEvent
+    }
+    update {
+        val String userMsg = "FTA TopEvent '" + topEvent.name + "' created. Create GSN Goal + Solution as evidence?"
+        val String[] selections = #[
+            "Create a GSN Goal and Solution referencing this FTA result.",
+            "Do not create GSN element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createGSNNodesForTopEvent(topEvent)
+        }
+    }
+}
+
+routine createGSNNodesForTopEvent(fta::TopEvent topEvent) {
+    match {
+        require absence of gsn::Solution corresponding to topEvent
+    }
+    create {
+        val goal = new gsn::Goal
+        val solution = new gsn::Solution
+        val sb = new gsn::SupportedBy
+    }
+    update {
+        println(">>> [FTA→GSN] Creating Goal + Solution for TopEvent: " + topEvent.name)
+        goal.name = "Goal: tolerable probability for " + topEvent.name
+        goal.nodeId = "G_FTA_" + topEvent.name
+        goal.evidenceType = "FTA"
+        solution.nodeId = "Sn_FTA_" + topEvent.name
+        solution.description = "FTA analysis result: TopEvent probability = " + topEvent.probability
+        if (topEvent.probability > goal.targetProbability) {
+            goal.status = "EXCEEDS_TARGET"
+            solution.name = "FTA evidence: " + topEvent.name + " [EXCEEDS TARGET]"
+        } else {
+            goal.status = "WITHIN_TARGET"
+            solution.name = "FTA evidence: " + topEvent.name + " [WITHIN TARGET]"
+        }
+        sb.name = "sb_" + goal.nodeId + "_" + solution.nodeId
+        sb.source = goal
+        sb.target = solution
+        persistProjectRelative(topEvent, goal, new File("").toString() + "interanalysis.gsn")
+        persistProjectRelative(topEvent, solution, new File("").toString() + "interanalysis.gsn")
+        persistProjectRelative(topEvent, sb, new File("").toString() + "interanalysis.gsn")
+        addCorrespondenceBetween(topEvent, goal)
+        addCorrespondenceBetween(topEvent, solution)
+        addCorrespondenceBetween(topEvent, sb)
+    }
+}
+
+// TopEvent probability changed → re-evaluate Goal status and refresh Solution
+reaction TopEventProbabilityChangedForGSN {
+    after attribute replaced at fta::TopEvent[probability]
+    call updateGSNForProbability(affectedEObject)
+}
+
+routine updateGSNForProbability(fta::TopEvent topEvent) {
+    match {
+        val goal = retrieve gsn::Goal corresponding to topEvent
+        val solution = retrieve gsn::Solution corresponding to topEvent
+    }
+    update {
+        println(">>> [FTA→GSN] Re-evaluating Goal for: " + topEvent.name + " P=" + topEvent.probability)
+        solution.description = "FTA analysis result: TopEvent probability = " + topEvent.probability
+        if (topEvent.probability > goal.targetProbability) {
+            goal.status = "EXCEEDS_TARGET"
+            solution.name = "FTA evidence: " + topEvent.name + " [EXCEEDS TARGET]"
+        } else {
+            goal.status = "WITHIN_TARGET"
+            solution.name = "FTA evidence: " + topEvent.name + " [WITHIN TARGET]"
+        }
+    }
+}

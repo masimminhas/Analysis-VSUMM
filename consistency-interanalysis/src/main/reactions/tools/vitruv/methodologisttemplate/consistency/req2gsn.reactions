@@ -1,0 +1,184 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/req" as req
+import "http://edu.kit.sdq/dsis/metamodels/raaml/gsn" as gsn
+
+reactions: gsnEvidenceFromReq
+in reaction to changes in req
+execute actions in gsn
+
+// =====================================================================
+// Requirements → GSN Goal (top-level claims)
+// SafetyGoal       → GSN Goal (top-level safety case claim)
+// FSR              → GSN sub-Goal supporting its parent SafetyGoal
+// TSR              → GSN sub-Goal supporting its parent FSR
+// Requirement.status drives Goal.status: "verified" → WITHIN_TARGET,
+// otherwise UNKNOWN. This wires re-homologation triggers directly
+// to changes in requirement verification status.
+// =====================================================================
+
+reaction SafetyGoalCreatedForGSN {
+    after element req::SafetyGoal inserted as root
+    call handleSafetyGoalForGSN(newValue)
+}
+
+routine handleSafetyGoalForGSN(req::SafetyGoal sg) {
+    match {
+        require absence of gsn::Goal corresponding to sg
+    }
+    update {
+        val String userMsg = "Safety Goal '" + sg.name + "' created. Create GSN top-level Goal?"
+        val String[] selections = #[
+            "Create a GSN Goal representing this safety claim.",
+            "Do not create GSN element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createGSNGoalForSafetyGoal(sg)
+        }
+    }
+}
+
+routine createGSNGoalForSafetyGoal(req::SafetyGoal sg) {
+    match {
+        require absence of gsn::Goal corresponding to sg
+    }
+    create {
+        val goal = new gsn::Goal
+    }
+    update {
+        println(">>> [REQ→GSN] Creating top-level Goal for SafetyGoal: " + sg.name)
+        goal.name = "Goal: " + sg.name + " — " + sg.text
+        goal.nodeId = "G_SG_" + sg.name
+        goal.evidenceType = "REQ"
+        if (sg.status == "verified") {
+            goal.status = "WITHIN_TARGET"
+        } else {
+            goal.status = "UNKNOWN"
+        }
+        persistProjectRelative(sg, goal, new File("").toString() + "interanalysis.gsn")
+        addCorrespondenceBetween(sg, goal)
+    }
+}
+
+reaction FSRCreatedForGSN {
+    after element req::FunctionalSafetyRequirement inserted as root
+    call handleFSRForGSN(newValue)
+}
+
+routine handleFSRForGSN(req::FunctionalSafetyRequirement fsr) {
+    match {
+        require absence of gsn::Goal corresponding to fsr
+    }
+    update {
+        createGSNGoalForFSR(fsr)
+    }
+}
+
+routine createGSNGoalForFSR(req::FunctionalSafetyRequirement fsr) {
+    match {
+        require absence of gsn::Goal corresponding to fsr
+    }
+    create {
+        val goal = new gsn::Goal
+    }
+    update {
+        println(">>> [REQ→GSN] Creating sub-Goal for FSR: " + fsr.name)
+        goal.name = "Goal (FSR): " + fsr.name
+        goal.nodeId = "G_FSR_" + fsr.name
+        goal.evidenceType = "REQ"
+        if (fsr.status == "verified") {
+            goal.status = "WITHIN_TARGET"
+        } else {
+            goal.status = "UNKNOWN"
+        }
+        persistProjectRelative(fsr, goal, new File("").toString() + "interanalysis.gsn")
+        addCorrespondenceBetween(fsr, goal)
+    }
+}
+
+reaction TSRCreatedForGSN {
+    after element req::TechnicalSafetyRequirement inserted as root
+    call handleTSRForGSN(newValue)
+}
+
+routine handleTSRForGSN(req::TechnicalSafetyRequirement tsr) {
+    match {
+        require absence of gsn::Goal corresponding to tsr
+    }
+    update {
+        createGSNGoalForTSR(tsr)
+    }
+}
+
+routine createGSNGoalForTSR(req::TechnicalSafetyRequirement tsr) {
+    match {
+        require absence of gsn::Goal corresponding to tsr
+    }
+    create {
+        val goal = new gsn::Goal
+    }
+    update {
+        println(">>> [REQ→GSN] Creating sub-Goal for TSR: " + tsr.name)
+        goal.name = "Goal (TSR): " + tsr.name
+        goal.nodeId = "G_TSR_" + tsr.name
+        goal.evidenceType = "REQ"
+        if (tsr.status == "verified") {
+            goal.status = "WITHIN_TARGET"
+        } else {
+            goal.status = "UNKNOWN"
+        }
+        persistProjectRelative(tsr, goal, new File("").toString() + "interanalysis.gsn")
+        addCorrespondenceBetween(tsr, goal)
+    }
+}
+
+// Requirement verification status change → re-evaluate Goal.status
+// Safety Goals: status change propagates
+reaction SafetyGoalStatusChangedForGSN {
+    after attribute replaced at req::SafetyGoal[status]
+    call updateGSNForRequirementStatus(affectedEObject)
+}
+
+reaction FSRStatusChangedForGSN {
+    after attribute replaced at req::FunctionalSafetyRequirement[status]
+    call updateGSNForRequirementStatus(affectedEObject)
+}
+
+reaction TSRStatusChangedForGSN {
+    after attribute replaced at req::TechnicalSafetyRequirement[status]
+    call updateGSNForRequirementStatus(affectedEObject)
+}
+
+routine updateGSNForRequirementStatus(req::Requirement reqElement) {
+    match {
+        val goal = retrieve gsn::Goal corresponding to reqElement
+    }
+    update {
+        println(">>> [REQ→GSN] Requirement status changed: " + reqElement.name + " → " + reqElement.status)
+        if (reqElement.status == "verified") {
+            goal.status = "WITHIN_TARGET"
+        } else {
+            goal.status = "UNKNOWN"
+        }
+    }
+}
+
+// Requirement renamed → refresh Goal name
+reaction RequirementRenamedForGSN {
+    after attribute replaced at req::Requirement[name]
+    call renameGSNGoal(affectedEObject)
+}
+
+routine renameGSNGoal(req::Requirement reqElement) {
+    match {
+        val goal = retrieve gsn::Goal corresponding to reqElement
+    }
+    update {
+        println(">>> [REQ→GSN] Renaming Goal to match: " + reqElement.name)
+        goal.name = "Goal: " + reqElement.name + " — " + reqElement.text
+    }
+}

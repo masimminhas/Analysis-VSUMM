@@ -1,0 +1,129 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/stpa" as stpa
+import "http://edu.kit.sdq/dsis/metamodels/raaml/gsn" as gsn
+
+reactions: gsnEvidenceFromStpa
+in reaction to changes in stpa
+execute actions in gsn
+
+// =====================================================================
+// STPA UndesiredControlAction → GSN Goal + Solution (evidence)
+// Each UCA identified by STPA is a hazard the safety case must
+// argue is mitigated. The Goal claims mitigation; the Solution
+// records STPA findings and the mitigation evidence.
+// Lossses are also turned into top-level Goals (safety objectives).
+// =====================================================================
+
+reaction LossCreatedForGSN {
+    after element stpa::Loss inserted as root
+    call handleLossForGSN(newValue)
+}
+
+routine handleLossForGSN(stpa::Loss loss) {
+    match {
+        require absence of gsn::Goal corresponding to loss
+    }
+    update {
+        val String userMsg = "STPA Loss '" + loss.name + "' identified. Create GSN top-level Goal?"
+        val String[] selections = #[
+            "Create a GSN Goal representing the avoidance of this loss.",
+            "Do not create GSN element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createGSNGoalForLoss(loss)
+        }
+    }
+}
+
+routine createGSNGoalForLoss(stpa::Loss loss) {
+    match {
+        require absence of gsn::Goal corresponding to loss
+    }
+    create {
+        val goal = new gsn::Goal
+    }
+    update {
+        println(">>> [STPA→GSN] Creating top-level Goal for Loss: " + loss.name)
+        goal.name = "Goal: prevent " + loss.name
+        goal.nodeId = "G_STPA_Loss_" + loss.name
+        goal.evidenceType = "STPA"
+        goal.status = "UNKNOWN"
+        persistProjectRelative(loss, goal, new File("").toString() + "interanalysis.gsn")
+        addCorrespondenceBetween(loss, goal)
+    }
+}
+
+reaction UCACreatedForGSN {
+    after element stpa::UndesiredControlAction inserted as root
+    call handleUCAForGSN(newValue)
+}
+
+routine handleUCAForGSN(stpa::UndesiredControlAction uca) {
+    match {
+        require absence of gsn::Solution corresponding to uca
+    }
+    update {
+        val String userMsg = "STPA UCA '" + uca.name + "' identified (type=" + uca.unsafeType + "). Create GSN Goal + Solution?"
+        val String[] selections = #[
+            "Create a GSN Goal and Solution for this UCA.",
+            "Do not create GSN element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createGSNNodesForUCA(uca)
+        }
+    }
+}
+
+routine createGSNNodesForUCA(stpa::UndesiredControlAction uca) {
+    match {
+        require absence of gsn::Solution corresponding to uca
+    }
+    create {
+        val goal = new gsn::Goal
+        val solution = new gsn::Solution
+        val sb = new gsn::SupportedBy
+    }
+    update {
+        println(">>> [STPA→GSN] Creating Goal + Solution for UCA: " + uca.name)
+        goal.name = "Goal: mitigate UCA " + uca.name
+        goal.nodeId = "G_STPA_" + uca.name
+        goal.evidenceType = "STPA"
+        goal.status = "UNKNOWN"
+        solution.nodeId = "Sn_STPA_" + uca.name
+        solution.name = "STPA evidence: " + uca.name + " [" + uca.unsafeType + "]"
+        solution.description = "STPA UCA '" + uca.name + "' identified (unsafe type: " + uca.unsafeType + "). Mitigation pending verification."
+        sb.name = "sb_" + goal.nodeId + "_" + solution.nodeId
+        sb.source = goal
+        sb.target = solution
+        persistProjectRelative(uca, goal, new File("").toString() + "interanalysis.gsn")
+        persistProjectRelative(uca, solution, new File("").toString() + "interanalysis.gsn")
+        persistProjectRelative(uca, sb, new File("").toString() + "interanalysis.gsn")
+        addCorrespondenceBetween(uca, goal)
+        addCorrespondenceBetween(uca, solution)
+        addCorrespondenceBetween(uca, sb)
+    }
+}
+
+// UCA unsafeType reclassified → refresh Solution
+reaction UCATypeChangedForGSN {
+    after attribute replaced at stpa::UndesiredControlAction[unsafeType]
+    call updateGSNForUCAType(affectedEObject)
+}
+
+routine updateGSNForUCAType(stpa::UndesiredControlAction uca) {
+    match {
+        val solution = retrieve gsn::Solution corresponding to uca
+    }
+    update {
+        println(">>> [STPA→GSN] UCA reclassified: " + uca.name + " → " + uca.unsafeType)
+        solution.name = "STPA evidence: " + uca.name + " [" + uca.unsafeType + "]"
+        solution.description = "STPA UCA '" + uca.name + "' reclassified to unsafe type: " + uca.unsafeType
+    }
+}

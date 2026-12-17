@@ -1,0 +1,91 @@
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fta" as fta
+import "http://edu.kit.sdq/dsis/metamodels/raaml/req" as req
+import "http://edu.kit.sdq/dsis/metamodels/raaml/hara" as hara
+
+reactions: fta2reqCompute
+in reaction to changes in fta
+execute actions in req
+
+// =====================================================================
+// Cross-Analysis: FTA TopEvent probability -> safety requirement status
+//
+// The verdict compares the probability computed bottom-up from the fault
+// tree against the failure-probability budget allocated to the top event.
+// Both live on the top event: `probability` is the computed value written
+// by ftaCompute as gates roll up, `targetProbability` is the allocated
+// budget, set from the safety goal's ASIL by hara2ftaHazard.
+//
+// Comparing the computed value against a hard-coded constant would make
+// the verdict independent of the budget actually allocated, so the rule
+// re-evaluates whenever either side of the comparison moves.
+//
+// A top event with no allocated budget (targetProbability <= 0) carries no
+// claim to verify, and a top event whose probability has not been computed
+// yet (probability <= 0, no gate rolled up into it) carries no evidence
+// either way; in both cases the requirement status is left untouched
+// rather than defaulted to violated or verified.
+// =====================================================================
+
+reaction TopEventProbabilityChanged {
+    after attribute replaced at fta::TopEvent[probability]
+    call evaluateSafetyRequirement(affectedEObject)
+}
+
+reaction TopEventTargetChanged {
+    after attribute replaced at fta::TopEvent[targetProbability]
+    call evaluateSafetyRequirement(affectedEObject)
+}
+
+routine evaluateSafetyRequirement(fta::TopEvent topEvent) {
+    match {
+        val safetyReq = retrieve req::Requirement corresponding to topEvent
+    }
+    update {
+        val double computed = topEvent.probability
+        val double budget = topEvent.targetProbability
+        if (budget <= 0.0) {
+            println(">>> [FTA->REQ] '" + safetyReq.name + "' has no allocated budget on '"
+                + topEvent.name + "', status unchanged (computed P=" + computed + ")")
+        } else if (computed <= 0.0) {
+            println(">>> [FTA->REQ] '" + safetyReq.name + "': no computed probability yet on '"
+                + topEvent.name + "', status unchanged (budget " + budget + ")")
+        } else if (computed > budget) {
+            safetyReq.status = "violated"
+            safetyReq.priority = "high"
+            println(">>> [FTA->REQ] '" + safetyReq.name + "' VIOLATED: computed P=" + computed
+                + " exceeds budget " + budget)
+        } else {
+            safetyReq.status = "verified"
+            println(">>> [FTA->REQ] '" + safetyReq.name + "' VERIFIED: computed P=" + computed
+                + " within budget " + budget)
+        }
+    }
+}
+
+// =====================================================================
+// Top event <-> safety goal link
+//
+// The top event is created from the HARA ASIL assignment (hara2ftaHazard)
+// and the safety goal from the same assignment (hara2reqGoal). Whichever
+// of the two is created second closes the link, so the verdict above can
+// find its requirement regardless of propagation order; hara2reqGoal
+// attempts the same from its side.
+// =====================================================================
+
+reaction TopEventCreatedLinkGoal {
+    after element fta::TopEvent inserted as root
+    call linkTopEventToSafetyGoal(newValue)
+}
+
+routine linkTopEventToSafetyGoal(fta::TopEvent topEvent) {
+    match {
+        val asil = retrieve hara::ASILAssignment corresponding to topEvent
+        val goal = retrieve req::SafetyGoal corresponding to asil
+        require absence of req::SafetyGoal corresponding to topEvent
+    }
+    update {
+        addCorrespondenceBetween(topEvent, goal)
+        println(">>> [FTA->REQ] Linked top event '" + topEvent.name + "' to safety goal '" + goal.name + "'")
+    }
+}

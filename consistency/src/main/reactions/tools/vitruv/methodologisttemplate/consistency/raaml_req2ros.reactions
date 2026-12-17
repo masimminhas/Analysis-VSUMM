@@ -1,0 +1,117 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/req" as req
+import "http://vitruv.tools/methodologisttemplate/rosmetamodel" as ros
+
+reactions: raamlReq2ros
+in reaction to changes in req
+execute actions in ros
+
+// =====================================================================
+// Scenario 9/12: RAAML TechnicalSafetyRequirement -> ROS Parameter
+// When a technical safety requirement specifies constraints (e.g.,
+// timing, QoS), create a corresponding ROS parameter as a reminder
+// to configure the ROS system accordingly.
+// =====================================================================
+
+reaction TechnicalSafetyReqInsertedAsRoot {
+    after element req::TechnicalSafetyRequirement inserted as root
+    call handleTSRForROS(newValue)
+}
+
+routine handleTSRForROS(req::TechnicalSafetyRequirement tsr) {
+    match {
+        require absence of ros::ROSParameter corresponding to tsr
+    }
+    update {
+        println(">>> New TechnicalSafetyRequirement for ROS: " + tsr.name)
+        val String userMsg = "A Technical Safety Requirement '" + tsr.name + "' was created: " + tsr.text + "\n\nCreate a corresponding ROS Parameter to capture this constraint?"
+        val String[] selections = #[
+            "Create a ROS Parameter for this safety constraint.",
+            "Do not create a corresponding ROS element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createROSParamFromTSR(tsr)
+        }
+    }
+}
+
+routine createROSParamFromTSR(req::TechnicalSafetyRequirement tsr) {
+    match {
+        require absence of ros::ROSParameter corresponding to tsr
+    }
+    create {
+        val param = new ros::ROSParameter
+    }
+    update {
+        println(">>> Creating ROSParameter from TSR: " + tsr.name)
+        param.name = "safety_" + tsr.name
+        persistProjectRelative(tsr, param, new File("").toString() + "example_from_raaml.ros")
+        addCorrespondenceBetween(tsr, param)
+    }
+}
+
+// TSR renamed -> ROSParameter renamed
+reaction TechnicalSafetyReqRenamed {
+    after attribute replaced at req::TechnicalSafetyRequirement[name]
+    call renameROSParamFromTSR(affectedEObject)
+}
+
+routine renameROSParamFromTSR(req::TechnicalSafetyRequirement tsr) {
+    match {
+        val param = retrieve ros::ROSParameter corresponding to tsr
+    }
+    update {
+        println(">>> Renaming ROS Parameter from TSR: " + tsr.name)
+        param.name = "safety_" + tsr.name
+    }
+}
+
+// =====================================================================
+// Scenario 10: RAAML FMEA-driven -> ROS Node (monitoring)
+// When a safety requirement indicates monitoring is needed,
+// prompt creation of a watchdog ROS node.
+// =====================================================================
+
+reaction SoftwareSafetyReqInsertedAsRoot {
+    after element req::SoftwareSafetyRequirement inserted as root
+    call handleSSRForROS(newValue)
+}
+
+routine handleSSRForROS(req::SoftwareSafetyRequirement ssr) {
+    match {
+        require absence of ros::ROSNode corresponding to ssr
+    }
+    update {
+        println(">>> New SoftwareSafetyRequirement for ROS: " + ssr.name)
+        val String userMsg = "A Software Safety Requirement '" + ssr.name + "' was created. Does this require a monitoring/watchdog ROS Node?"
+        val String[] selections = #[
+            "Create a monitoring ROSNode for this safety requirement.",
+            "Do not create a corresponding ROS element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createMonitoringNode(ssr)
+        }
+    }
+}
+
+routine createMonitoringNode(req::SoftwareSafetyRequirement ssr) {
+    match {
+        require absence of ros::ROSNode corresponding to ssr
+    }
+    create {
+        val node = new ros::ROSNode
+    }
+    update {
+        println(">>> Creating monitoring ROSNode for SSR: " + ssr.name)
+        node.name = ssr.name + "_monitor"
+        persistProjectRelative(ssr, node, new File("").toString() + "example_from_raaml.ros")
+        addCorrespondenceBetween(ssr, node)
+    }
+}

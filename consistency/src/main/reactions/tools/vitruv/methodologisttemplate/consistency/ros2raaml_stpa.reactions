@@ -1,0 +1,185 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://vitruv.tools/methodologisttemplate/rosmetamodel" as ros
+import "http://edu.kit.sdq/dsis/metamodels/raaml/stpa" as stpa
+
+reactions: ros2raamlStpa
+in reaction to changes in ros
+execute actions in stpa
+
+// =====================================================================
+// Scenario 6: ROS Node <-> STPA Controller/Sensor/Actuator
+// =====================================================================
+
+reaction ROSNodeInsertedForStpa {
+    after element ros::ROSNode inserted as root
+    call handleROSNodeForStpa(newValue)
+}
+
+routine handleROSNodeForStpa(ros::ROSNode node) {
+    match {
+        require absence of stpa::Controller corresponding to node
+        require absence of stpa::Sensor corresponding to node
+        require absence of stpa::Actuator corresponding to node
+    }
+    update {
+        println(">>> New ROS Node for STPA analysis: " + node.name)
+        val String userMsg = "A new ROS Node '" + node.name + "' was created. What STPA role does it play?"
+        val String[] selections = #[
+            "Create a corresponding STPA Controller.",
+            "Create a corresponding STPA Sensor.",
+            "Create a corresponding STPA Actuator.",
+            "Do not create a corresponding STPA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        switch (selected) {
+            case 0: createControllerFromNode(node)
+            case 1: createSensorFromNode(node)
+            case 2: createActuatorFromNode(node)
+        }
+    }
+}
+
+routine createControllerFromNode(ros::ROSNode node) {
+    match {
+        require absence of stpa::Controller corresponding to node
+    }
+    create {
+        val controller = new stpa::Controller
+    }
+    update {
+        println(">>> Creating STPA Controller for ROSNode: " + node.name)
+        controller.name = node.name
+        controller.description = "STPA Controller derived from ROS Node " + node.name
+        persistProjectRelative(node, controller, new File("").toString() + "example_stpa.raaml")
+        addCorrespondenceBetween(node, controller)
+    }
+}
+
+routine createSensorFromNode(ros::ROSNode node) {
+    match {
+        require absence of stpa::Sensor corresponding to node
+    }
+    create {
+        val sensor = new stpa::Sensor
+    }
+    update {
+        println(">>> Creating STPA Sensor for ROSNode: " + node.name)
+        sensor.name = node.name
+        sensor.description = "STPA Sensor derived from ROS Node " + node.name
+        persistProjectRelative(node, sensor, new File("").toString() + "example_stpa.raaml")
+        addCorrespondenceBetween(node, sensor)
+    }
+}
+
+routine createActuatorFromNode(ros::ROSNode node) {
+    match {
+        require absence of stpa::Actuator corresponding to node
+    }
+    create {
+        val actuator = new stpa::Actuator
+    }
+    update {
+        println(">>> Creating STPA Actuator for ROSNode: " + node.name)
+        actuator.name = node.name
+        actuator.description = "STPA Actuator derived from ROS Node " + node.name
+        persistProjectRelative(node, actuator, new File("").toString() + "example_stpa.raaml")
+        addCorrespondenceBetween(node, actuator)
+    }
+}
+
+// Scenario 6: ROSNode renamed -> rename STPA element
+reaction ROSNodeRenamedForStpa {
+    after attribute replaced at ros::ROSNode[name]
+    call renameStpaFromNode(affectedEObject)
+}
+
+routine renameStpaFromNode(ros::ROSNode node) {
+    update {
+        renameControllerFromNode(node)
+        renameSensorFromNode(node)
+        renameActuatorFromNode(node)
+    }
+}
+
+routine renameControllerFromNode(ros::ROSNode node) {
+    match {
+        val controller = retrieve stpa::Controller corresponding to node
+    }
+    update {
+        controller.name = node.name
+    }
+}
+
+routine renameSensorFromNode(ros::ROSNode node) {
+    match {
+        val sensor = retrieve stpa::Sensor corresponding to node
+    }
+    update {
+        sensor.name = node.name
+    }
+}
+
+routine renameActuatorFromNode(ros::ROSNode node) {
+    match {
+        val actuator = retrieve stpa::Actuator corresponding to node
+    }
+    update {
+        actuator.name = node.name
+    }
+}
+
+// ---------------------------------------------------------------------
+// Deletion (demo rehearsal 2026-11-07): mirrors the creation rules above,
+// one per STPA role a node can take.
+// ---------------------------------------------------------------------
+reaction ROSNodeDeletedForStpaController {
+    after element ros::ROSNode deleted
+    call deleteControllerOfNode(affectedEObject)
+}
+
+routine deleteControllerOfNode(ros::ROSNode node) {
+    match {
+        val controller = retrieve stpa::Controller corresponding to node
+    }
+    update {
+        println(">>> [ROS->STPA] Deleting controller " + controller.name)
+        removeObject(controller)
+        removeCorrespondenceBetween(controller, node)
+    }
+}
+
+reaction ROSNodeDeletedForStpaSensor {
+    after element ros::ROSNode deleted
+    call deleteSensorOfNode(affectedEObject)
+}
+
+routine deleteSensorOfNode(ros::ROSNode node) {
+    match {
+        val sensor = retrieve stpa::Sensor corresponding to node
+    }
+    update {
+        println(">>> [ROS->STPA] Deleting sensor " + sensor.name)
+        removeObject(sensor)
+        removeCorrespondenceBetween(sensor, node)
+    }
+}
+
+reaction ROSNodeDeletedForStpaActuator {
+    after element ros::ROSNode deleted
+    call deleteActuatorOfNode(affectedEObject)
+}
+
+routine deleteActuatorOfNode(ros::ROSNode node) {
+    match {
+        val actuator = retrieve stpa::Actuator corresponding to node
+    }
+    update {
+        println(">>> [ROS->STPA] Deleting actuator " + actuator.name)
+        removeObject(actuator)
+        removeCorrespondenceBetween(actuator, node)
+    }
+}

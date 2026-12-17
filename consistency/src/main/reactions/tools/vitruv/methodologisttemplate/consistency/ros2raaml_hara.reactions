@@ -1,0 +1,89 @@
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://vitruv.tools/methodologisttemplate/rosmetamodel" as ros
+import "http://edu.kit.sdq/dsis/metamodels/raaml/hara" as hara
+
+reactions: ros2raamlHara
+in reaction to changes in ros
+execute actions in hara
+
+// =====================================================================
+// ROS Node -> HARA MalfunctioningBehaviour
+// A new ROS node introduces a new failure source. HARA needs an entry
+// to decide whether that failure can manifest as a hazard. The engineer
+// elaborates severity / exposure / controllability later via the HARA view.
+// =====================================================================
+
+reaction ROSNodeInsertedForHara {
+    after element ros::ROSNode inserted as root
+    call handleRosNodeForHara(newValue)
+}
+
+routine handleRosNodeForHara(ros::ROSNode node) {
+    match {
+        require absence of hara::MalfunctioningBehaviour corresponding to node
+    }
+    update {
+        val String userMsg = "A ROS Node '" + node.name + "' was created. Create a HARA MalfunctioningBehaviour placeholder for hazard analysis?"
+        val String[] selections = #[
+            "Create a HARA MalfunctioningBehaviour for this node.",
+            "Do not create a corresponding HARA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createMalfunctionFromRos(node)
+        }
+    }
+}
+
+routine createMalfunctionFromRos(ros::ROSNode node) {
+    match {
+        require absence of hara::MalfunctioningBehaviour corresponding to node
+    }
+    create {
+        val malfunction = new hara::MalfunctioningBehaviour
+    }
+    update {
+        println(">>> [ROS→HARA] Creating MalfunctioningBehaviour for ROS Node: " + node.name)
+        malfunction.name = node.name + "_Malfunction"
+        malfunction.description = "HARA candidate malfunction derived from ROS node " + node.name + " - engineer to refine severity, exposure, controllability"
+        persistProjectRelative(node, malfunction, new File("").toString() + "example_from_ros_hara.raaml")
+        addCorrespondenceBetween(node, malfunction)
+    }
+}
+
+reaction ROSNodeRenamedForHara {
+    after attribute replaced at ros::ROSNode[name]
+    call renameMalfunctionFromRos(affectedEObject)
+}
+
+routine renameMalfunctionFromRos(ros::ROSNode node) {
+    match {
+        val malfunction = retrieve hara::MalfunctioningBehaviour corresponding to node
+    }
+    update {
+        println(">>> [ROS→HARA] Renaming MalfunctioningBehaviour to match ROS Node: " + node.name)
+        malfunction.name = node.name + "_Malfunction"
+    }
+}
+
+// ---------------------------------------------------------------------
+// Deletion (demo rehearsal 2026-11-07): mirrors the creation rule above.
+// ---------------------------------------------------------------------
+reaction ROSNodeDeletedForHara {
+    after element ros::ROSNode deleted
+    call deleteMalfunctionOfNode(affectedEObject)
+}
+
+routine deleteMalfunctionOfNode(ros::ROSNode node) {
+    match {
+        val malfunction = retrieve hara::MalfunctioningBehaviour corresponding to node
+    }
+    update {
+        println(">>> [ROS->HARA] Deleting " + malfunction.name)
+        removeObject(malfunction)
+        removeCorrespondenceBetween(malfunction, node)
+    }
+}

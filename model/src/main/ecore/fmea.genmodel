@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<genmodel:GenModel xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore"
+    xmlns:genmodel="http://www.eclipse.org/emf/2002/GenModel" modelDirectory="/tools.vitruv.methodologisttemplate.model/target/generated-sources/ecore"
+    modelPluginID="tools.vitruv.methodologisttemplate.model" modelName="Fmea" rootExtendsClass="org.eclipse.emf.ecore.impl.MinimalEObjectImpl$Container"
+    importerID="org.eclipse.emf.importer.ecore" complianceLevel="17.0" copyrightFields="false"
+    usedGenPackages="core.genmodel#//core req.genmodel#//req hara.genmodel#//hara"
+    operationReflection="true" importOrganizing="true">
+  <foreignModel>fmea.ecore</foreignModel>
+  <genPackages prefix="Fmea" disposableProviderFactory="true" ecorePackage="fmea.ecore#/">
+    <genClasses ecoreClass="fmea.ecore#//FMEA">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference fmea.ecore#//FMEA/fmeaItems"/>
+    </genClasses>
+    <genClasses ecoreClass="fmea.ecore#//RPNCalculation">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute fmea.ecore#//RPNCalculation/RPN"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute fmea.ecore#//RPNCalculation/SEV"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute fmea.ecore#//RPNCalculation/OCC"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute fmea.ecore#//RPNCalculation/DET"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="fmea.ecore#//AbstractFMEAItem">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute fmea.ecore#//AbstractFMEAItem/RPN"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute fmea.ecore#//AbstractFMEAItem/severity"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute fmea.ecore#//AbstractFMEAItem/occurrence"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute fmea.ecore#//AbstractFMEAItem/detection"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference fmea.ecore#//AbstractFMEAItem/failureMode"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference fmea.ecore#//AbstractFMEAItem/finalEffect"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference fmea.ecore#//AbstractFMEAItem/cause"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EReference fmea.ecore#//AbstractFMEAItem/verifiedBy"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EReference fmea.ecore#//AbstractFMEAItem/controlledBy"/>
+    </genClasses>
+    <genClasses ecoreClass="fmea.ecore#//FMEAItem">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference fmea.ecore#//FMEAItem/rpnCalculation"/>
+    </genClasses>
+    <genClasses ecoreClass="fmea.ecore#//LossOfFunction"/>
+    <genClasses ecoreClass="fmea.ecore#//DegradationOfFunction"/>
+    <genClasses ecoreClass="fmea.ecore#//IntermittentFunction"/>
+    <genClasses ecoreClass="fmea.ecore#//PartialFunction"/>
+    <genClasses ecoreClass="fmea.ecore#//ExceedingFunction"/>
+    <genClasses ecoreClass="fmea.ecore#//UnintendedFunction"/>
+    <genClasses ecoreClass="fmea.ecore#//DelayedFunction"/>
+    <genClasses ecoreClass="fmea.ecore#//FMEALibrary">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference fmea.ecore#//FMEALibrary/abstractFMEAItems"/>
+    </genClasses>
+    <genClasses ecoreClass="fmea.ecore#//FailureEffect"/>
+    <genClasses ecoreClass="fmea.ecore#//FailureCause"/>
+  </genPackages>
+</genmodel:GenModel>

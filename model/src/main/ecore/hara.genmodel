@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<genmodel:GenModel xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore"
+    xmlns:genmodel="http://www.eclipse.org/emf/2002/GenModel" modelDirectory="/tools.vitruv.methodologisttemplate.model/target/generated-sources/ecore"
+    modelPluginID="tools.vitruv.methodologisttemplate.model" modelName="Hara" rootExtendsClass="org.eclipse.emf.ecore.impl.MinimalEObjectImpl$Container"
+    importerID="org.eclipse.emf.importer.ecore" complianceLevel="17.0" copyrightFields="false"
+    usedGenPackages="core.genmodel#//core" operationReflection="true" importOrganizing="true">
+  <foreignModel>hara.ecore</foreignModel>
+  <genPackages prefix="Hara" disposableProviderFactory="true" ecorePackage="hara.ecore#/">
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="hara.ecore#//ASIL">
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/noassignment"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/QM"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/A"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/B"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/C"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/D"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/AB"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/AC"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/AD"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/BC"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/CD"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/AA"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/BB"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/CC"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/DD"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/QMA"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/QMB"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/QMC"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//ASIL/QMD"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="hara.ecore#//Controllability">
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//Controllability/C0"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//Controllability/C1"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//Controllability/C2"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//Controllability/C3"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="hara.ecore#//Exposure">
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//Exposure/E0"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//Exposure/E1"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//Exposure/E2"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//Exposure/E3"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//Exposure/E4"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="hara.ecore#//Severity">
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//Severity/S0"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//Severity/S1"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//Severity/S2"/>
+      <genEnumLiterals ecoreEnumLiteral="hara.ecore#//Severity/S3"/>
+    </genEnums>
+    <genClasses ecoreClass="hara.ecore#//ISO26262">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//ISO26262/malfunctioningBehaviors"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//ISO26262/operationalSituations"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//ISO26262/confirmedItems"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//ISO26262/verifiedItems"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//ISO26262/asilAssignments"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//ISO26262/hazardousEvents"/>
+    </genClasses>
+    <genClasses ecoreClass="hara.ecore#//OperationalSituation"/>
+    <genClasses ecoreClass="hara.ecore#//MalfunctioningBehaviour"/>
+    <genClasses ecoreClass="hara.ecore#//Verified">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute hara.ecore#//Verified/result"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EReference hara.ecore#//Verified/verifies"/>
+    </genClasses>
+    <genClasses ecoreClass="hara.ecore#//Confirmed">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute hara.ecore#//Confirmed/result"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EReference hara.ecore#//Confirmed/confirms"/>
+    </genClasses>
+    <genClasses ecoreClass="hara.ecore#//ASILAssignment">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute hara.ecore#//ASILAssignment/ASIL"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute hara.ecore#//ASILAssignment/ASILOverride"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EReference hara.ecore#//ASILAssignment/ratedEvent"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="hara.ecore#//OperationalCondition"/>
+    <genClasses image="false" ecoreClass="hara.ecore#//AbstractOperationalSituation">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute hara.ecore#//AbstractOperationalSituation/exposure"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//AbstractOperationalSituation/conditions"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="hara.ecore#//AccidentScenario">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute hara.ecore#//AccidentScenario/controllability"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//AccidentScenario/situations"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//AccidentScenario/malfunctioningBehaviors"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="hara.ecore#//AnyMalfunction"/>
+    <genClasses ecoreClass="hara.ecore#//HazardousEvent">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute hara.ecore#//HazardousEvent/ASIL"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute hara.ecore#//HazardousEvent/severity"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute hara.ecore#//HazardousEvent/exposure"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute hara.ecore#//HazardousEvent/controllability"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EReference hara.ecore#//HazardousEvent/causedBy"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EReference hara.ecore#//HazardousEvent/occursInSituation"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//HazardousEvent/hazards"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//HazardousEvent/scenarios"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//HazardousEvent/vehicleLevelEffects"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//HazardousEvent/systemLevelEffects"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="hara.ecore#//AutomotiveEffect"/>
+    <genClasses image="false" ecoreClass="hara.ecore#//SystemLevelEffect"/>
+    <genClasses image="false" ecoreClass="hara.ecore#//VehicleLevelEffect"/>
+    <genClasses ecoreClass="hara.ecore#//ISO26262Library">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//ISO26262Library/operationalConditions"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//ISO26262Library/hazardousEvents"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference hara.ecore#//ISO26262Library/accidentScenarios"/>
+    </genClasses>
+  </genPackages>
+</genmodel:GenModel>

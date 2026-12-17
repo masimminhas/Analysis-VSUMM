@@ -1,0 +1,57 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fmea" as fmea
+import "http://edu.kit.sdq/dsis/metamodels/raaml/stpa" as stpa
+
+reactions: fmea2stpaCausalFactor
+in reaction to changes in fmea
+execute actions in stpa
+
+// =====================================================================
+// FMEA FailureMode → STPA CausalFactor
+// Each failure mode in FMEA is a potential causal factor for an
+// unsafe control action in STPA. When FMEA discovers a new failure
+// mode, STPA should be alerted to analyze whether it contributes
+// to any UCA.
+// =====================================================================
+
+reaction FMEAItemCreatedForStpa {
+    after element fmea::FMEAItem inserted as root
+    call handleFMEAItemForStpa(newValue)
+}
+
+routine handleFMEAItemForStpa(fmea::FMEAItem item) {
+    match {
+        require absence of stpa::ControlledProcess corresponding to item
+    }
+    update {
+        val String userMsg = "FMEA Item '" + item.name + "' created. Create STPA element for causal factor analysis?"
+        val String[] selections = #[
+            "Create corresponding STPA ControlledProcess.",
+            "Do not create STPA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createStpaProcess(item)
+        }
+    }
+}
+
+routine createStpaProcess(fmea::FMEAItem item) {
+    match {
+        require absence of stpa::ControlledProcess corresponding to item
+    }
+    create {
+        val process = new stpa::ControlledProcess
+    }
+    update {
+        println(">>> [FMEA→STPA] Creating ControlledProcess for: " + item.name)
+        process.name = item.name
+        process.description = "STPA process corresponding to FMEA item: " + item.name
+        persistProjectRelative(item, process, new File("").toString() + "interanalysis.stpa")
+        addCorrespondenceBetween(item, process)
+    }
+}

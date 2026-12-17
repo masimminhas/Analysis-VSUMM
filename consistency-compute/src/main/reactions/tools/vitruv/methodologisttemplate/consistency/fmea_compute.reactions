@@ -1,0 +1,71 @@
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fmea" as fmea
+
+reactions: fmeaCompute
+in reaction to changes in fmea
+execute actions in fmea
+
+// =====================================================================
+// Incremental FMEA Computation: RPN = SEV * OCC * DET
+// When any input factor changes, the RPN is automatically recalculated.
+// This is the core "analysis execution" within the VSUM: the reaction
+// fires incrementally on each attribute change, not as a batch.
+// =====================================================================
+
+reaction SeverityChanged {
+    after attribute replaced at fmea::RPNCalculation[SEV]
+    call recalculateRPN(affectedEObject)
+}
+
+reaction OccurrenceChanged {
+    after attribute replaced at fmea::RPNCalculation[OCC]
+    call recalculateRPN(affectedEObject)
+}
+
+reaction DetectionChanged {
+    after attribute replaced at fmea::RPNCalculation[DET]
+    call recalculateRPN(affectedEObject)
+}
+
+routine recalculateRPN(fmea::RPNCalculation rpnCalc) {
+    update {
+        val newRPN = rpnCalc.SEV * rpnCalc.OCC * rpnCalc.DET
+        println(">>> [FMEA COMPUTE] Recalculating RPN: " + rpnCalc.SEV + " * " + rpnCalc.OCC + " * " + rpnCalc.DET + " = " + newRPN)
+        rpnCalc.RPN = newRPN
+    }
+}
+
+// =====================================================================
+// Item-level RPN recomputation: RPN = severity * occurrence * detection
+//
+// FMEAItem carries its own severity/occurrence/detection ratings (EInt)
+// alongside the RPNCalculation child's SEV/OCC/DET (EDouble). The rendered
+// FMEA view and the save bridge both read the item-level ratings, so the
+// item's own RPN must be recomputed from them; otherwise the displayed RPN
+// drifts from the ratings it is derived from. This mirrors the
+// RPNCalculation rule above and keeps the two representations coherent.
+// =====================================================================
+
+reaction ItemSeverityChanged {
+    after attribute replaced at fmea::FMEAItem[severity]
+    call recalculateItemRPN(affectedEObject)
+}
+
+reaction ItemOccurrenceChanged {
+    after attribute replaced at fmea::FMEAItem[occurrence]
+    call recalculateItemRPN(affectedEObject)
+}
+
+reaction ItemDetectionChanged {
+    after attribute replaced at fmea::FMEAItem[detection]
+    call recalculateItemRPN(affectedEObject)
+}
+
+routine recalculateItemRPN(fmea::FMEAItem item) {
+    update {
+        val newRPN = item.severity * item.occurrence * item.detection
+        println(">>> [FMEA COMPUTE] Item '" + item.name + "' RPN: " + item.severity
+            + " * " + item.occurrence + " * " + item.detection + " = " + newRPN)
+        item.RPN = newRPN
+    }
+}

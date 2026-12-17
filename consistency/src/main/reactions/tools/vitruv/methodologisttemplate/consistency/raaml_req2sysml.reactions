@@ -1,0 +1,124 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/req" as req
+import "http://vitruv.tools/methodologisttemplate/sysml" as sysml
+
+reactions: raamlReq2sysml
+in reaction to changes in req
+execute actions in sysml
+
+// =====================================================================
+// Scenario 8 (reverse): RAAML Safety Requirement -> SysML Requirement
+// When safety requirements are created in RAAML, corresponding
+// system-level requirements should be created in SysML.
+// =====================================================================
+
+reaction RAAMLRequirementInsertedAsRoot {
+    after element req::Requirement inserted as root
+    call handleRAAMLRequirement(newValue)
+}
+
+routine handleRAAMLRequirement(req::Requirement raamlReq) {
+    match {
+        require absence of sysml::Requirement corresponding to raamlReq
+    }
+    update {
+        println(">>> New RAAML Requirement for SysML: " + raamlReq.name)
+        val String userMsg = "A RAAML Safety Requirement '" + raamlReq.name + "' was created. Create a corresponding SysML Requirement?"
+        val String[] selections = #[
+            "Create a corresponding SysML Requirement.",
+            "Create a corresponding SysML FunctionalRequirement.",
+            "Create a corresponding SysML PerformanceRequirement.",
+            "Do not create a corresponding SysML element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        switch (selected) {
+            case 0: createSysMLRequirement(raamlReq)
+            case 1: createSysMLFunctionalReq(raamlReq)
+            case 2: createSysMLPerformanceReq(raamlReq)
+        }
+    }
+}
+
+routine createSysMLRequirement(req::Requirement raamlReq) {
+    match {
+        require absence of sysml::Requirement corresponding to raamlReq
+    }
+    create {
+        val sysmlReq = new sysml::Requirement
+    }
+    update {
+        println(">>> Creating SysML Requirement from RAAML: " + raamlReq.name)
+        sysmlReq.name = raamlReq.name
+        sysmlReq.text = raamlReq.text
+        persistProjectRelative(raamlReq, sysmlReq, new File("").toString() + "example_from_raaml.sysml")
+        addCorrespondenceBetween(raamlReq, sysmlReq)
+    }
+}
+
+routine createSysMLFunctionalReq(req::Requirement raamlReq) {
+    match {
+        require absence of sysml::FunctionalRequirement corresponding to raamlReq
+    }
+    create {
+        val sysmlReq = new sysml::FunctionalRequirement
+    }
+    update {
+        println(">>> Creating SysML FunctionalRequirement from RAAML: " + raamlReq.name)
+        sysmlReq.name = raamlReq.name
+        sysmlReq.text = raamlReq.text
+        persistProjectRelative(raamlReq, sysmlReq, new File("").toString() + "example_from_raaml.sysml")
+        addCorrespondenceBetween(raamlReq, sysmlReq)
+    }
+}
+
+routine createSysMLPerformanceReq(req::Requirement raamlReq) {
+    match {
+        require absence of sysml::PerformanceRequirement corresponding to raamlReq
+    }
+    create {
+        val sysmlReq = new sysml::PerformanceRequirement
+    }
+    update {
+        println(">>> Creating SysML PerformanceRequirement from RAAML: " + raamlReq.name)
+        sysmlReq.name = raamlReq.name
+        sysmlReq.text = raamlReq.text
+        persistProjectRelative(raamlReq, sysmlReq, new File("").toString() + "example_from_raaml.sysml")
+        addCorrespondenceBetween(raamlReq, sysmlReq)
+    }
+}
+
+// Scenario 8: RAAML Requirement renamed -> SysML Requirement renamed
+reaction RAAMLRequirementRenamed {
+    after attribute replaced at req::Requirement[name]
+    call renameSysMLRequirement(affectedEObject)
+}
+
+routine renameSysMLRequirement(req::Requirement raamlReq) {
+    match {
+        val sysmlReq = retrieve sysml::Requirement corresponding to raamlReq
+    }
+    update {
+        println(">>> Renaming SysML Requirement to match RAAML: " + raamlReq.name)
+        sysmlReq.name = raamlReq.name
+    }
+}
+
+// Scenario 8: RAAML Requirement text changed -> SysML Requirement text changed
+reaction RAAMLRequirementTextChanged {
+    after attribute replaced at req::Requirement[text]
+    call updateSysMLRequirementText(affectedEObject)
+}
+
+routine updateSysMLRequirementText(req::Requirement raamlReq) {
+    match {
+        val sysmlReq = retrieve sysml::Requirement corresponding to raamlReq
+    }
+    update {
+        println(">>> Updating SysML Requirement text from RAAML: " + raamlReq.name)
+        sysmlReq.text = raamlReq.text
+    }
+}

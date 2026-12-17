@@ -1,0 +1,113 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+import tools.vitruv.methodologisttemplate.fta.FtaDedup
+
+import "http://vitruv.tools/methodologisttemplate/sysml" as sysml
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fta" as fta
+
+reactions: sysml2raamlFta
+in reaction to changes in sysml
+execute actions in fta
+
+// =====================================================================
+// Scenario 7 (partial): SysML Block -> FTA IntermediateEvent
+// When a new subsystem block is created, it becomes a potential failure
+// point in the fault tree. Create an IntermediateEvent representing
+// "subsystem X failure" that can be further decomposed.
+// =====================================================================
+
+reaction BlockInsertedForFta {
+    after element sysml::Block inserted as root
+    call handleBlockForFta(newValue)
+}
+
+routine handleBlockForFta(sysml::Block block) {
+    match {
+        require absence of fta::IntermediateEvent corresponding to block
+    }
+    update {
+        val String userMsg = "A new SysML Block '" + block.name + "' was created. Create a corresponding FTA IntermediateEvent for failure analysis?"
+        val String[] selections = #[
+            "Create an FTA IntermediateEvent ('" + block.name + " failure').",
+            "Do not create a corresponding FTA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            // Per-component dedup (order-independent, name-keyed via FtaDedup):
+            // a Block's name IS the component base-name, so reuse the canonical
+            // event if any reaction created it first, else create + register it.
+            if (FtaDedup.has(block.name)) {
+                linkIntermediateEvent(block)
+            } else {
+                createIntermediateEvent(block)
+            }
+        }
+    }
+}
+
+// Reuse path: fold the Block into the component's canonical FTA event.
+routine linkIntermediateEvent(sysml::Block block) {
+    match {
+        require absence of fta::Event corresponding to block
+    }
+    update {
+        val canonical = FtaDedup.get(block.name)
+        if (canonical !== null) {
+            println(">>> [SysML→FTA] Reusing canonical FTA event '" + canonical.name + "' for Block: " + block.name)
+            canonical.description = canonical.description + " | SysML: " + block.name
+            addCorrespondenceBetween(block, canonical)
+        }
+    }
+}
+
+routine createIntermediateEvent(sysml::Block block) {
+    match {
+        require absence of fta::Event corresponding to block
+    }
+    create {
+        val event = new fta::IntermediateEvent
+    }
+    update {
+        println(">>> [SysML→FTA] Creating canonical FTA event for component: " + block.name)
+        event.name = block.name + "_Failure"
+        event.description = "Component failure: " + block.name + " | SysML: " + block.name
+        persistProjectRelative(block, event, new File("").toString() + "example_fta.raaml")
+        addCorrespondenceBetween(block, event)
+        FtaDedup.put(block.name, event)
+    }
+}
+
+// Block rename -> rename FTA event
+reaction BlockRenamedForFta {
+    after attribute replaced at sysml::Block[name]
+    call renameFtaEvent(affectedEObject)
+}
+
+routine renameFtaEvent(sysml::Block block) {
+    match {
+        val event = retrieve fta::IntermediateEvent corresponding to block
+    }
+    update {
+        println(">>> Renaming FTA IntermediateEvent to: " + block.name + "_Failure")
+        event.name = block.name + "_Failure"
+    }
+}
+
+// Block deleted -> delete FTA event
+reaction BlockDeletedForFta {
+    after element sysml::Block deleted
+    call deleteFtaEvent(affectedEObject)
+}
+
+routine deleteFtaEvent(sysml::Block block) {
+    match {
+        val event = retrieve fta::IntermediateEvent corresponding to block
+    }
+    update {
+        println(">>> Deleting FTA IntermediateEvent for Block: " + block.name)
+        removeObject(event)
+        removeCorrespondenceBetween(event, block)
+    }
+}

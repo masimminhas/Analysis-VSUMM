@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<genmodel:GenModel xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore"
+    xmlns:genmodel="http://www.eclipse.org/emf/2002/GenModel" modelDirectory="/tools.vitruv.methodologisttemplate.model/target/generated-sources/ecore"
+    modelPluginID="tools.vitruv.methodologisttemplate.model" modelName="Rosmetamodel"
+    rootExtendsClass="org.eclipse.emf.ecore.impl.MinimalEObjectImpl$Container" importerID="org.eclipse.emf.importer.ecore"
+    complianceLevel="17.0" copyrightFields="false" operationReflection="true" importOrganizing="true">
+  <foreignModel>rosmetamodel.ecore</foreignModel>
+  <genPackages prefix="Rosmetamodel" disposableProviderFactory="true" ecorePackage="rosmetamodel.ecore#/">
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="rosmetamodel.ecore#//ReliabilityPolicy">
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//ReliabilityPolicy/BestEffort"/>
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//ReliabilityPolicy/Reliable"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="rosmetamodel.ecore#//DurabilityPolicy">
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//DurabilityPolicy/Volatile"/>
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//DurabilityPolicy/TransientLocal"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="rosmetamodel.ecore#//HistoryPolicy">
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//HistoryPolicy/KeepLast"/>
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//HistoryPolicy/KeepAll"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="rosmetamodel.ecore#//ParameterType">
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//ParameterType/String"/>
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//ParameterType/Int"/>
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//ParameterType/Double"/>
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//ParameterType/Bool"/>
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//ParameterType/StringArray"/>
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//ParameterType/IntArray"/>
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//ParameterType/DoubleArray"/>
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//ParameterType/BoolArray"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="rosmetamodel.ecore#//DependencyType">
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//DependencyType/Build"/>
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//DependencyType/BuildExport"/>
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//DependencyType/Exec"/>
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//DependencyType/Test"/>
+      <genEnumLiterals ecoreEnumLiteral="rosmetamodel.ecore#//DependencyType/BuildTool"/>
+    </genEnums>
+    <genClasses image="false" ecoreClass="rosmetamodel.ecore#//NamedElement">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//NamedElement/name"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//NamedElement/description"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="rosmetamodel.ecore#//ROSElement"/>
+    <genClasses image="false" ecoreClass="rosmetamodel.ecore#//DataStructure"/>
+    <genClasses ecoreClass="rosmetamodel.ecore#//MessageField">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//MessageField/type"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//MessageField/isArray"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//MessageField/arraySize"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//MessageField/defaultValue"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSMsgDataStructure">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSMsgDataStructure/fields"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ServiceRequest">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ServiceRequest/fields"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ServiceResponse">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ServiceResponse/fields"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSSrvDataStructure">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSSrvDataStructure/request"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSSrvDataStructure/response"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ActionGoal">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ActionGoal/fields"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ActionResult">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ActionResult/fields"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ActionFeedback">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ActionFeedback/fields"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSActionDataStructure">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSActionDataStructure/goal"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSActionDataStructure/result"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSActionDataStructure/feedback"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//QoSProfile">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//QoSProfile/reliability"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//QoSProfile/durability"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//QoSProfile/history"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//QoSProfile/depth"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="rosmetamodel.ecore#//CommunicationEndpoint">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//CommunicationEndpoint/topicOrServiceName"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//CommunicationEndpoint/qosProfile"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//Publisher">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//Publisher/messageType"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//Subscriber">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//Subscriber/messageType"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ServiceServer">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ServiceServer/serviceType"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ServiceClient">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ServiceClient/serviceType"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ActionServer">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ActionServer/actionType"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ActionClient">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ActionClient/actionType"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSParameter">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//ROSParameter/type"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//ROSParameter/defaultValue"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="rosmetamodel.ecore#//SourcesContainer"/>
+    <genClasses ecoreClass="rosmetamodel.ecore#//PackageDependency">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//PackageDependency/targetPackage"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//PackageDependency/dependencyType"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="rosmetamodel.ecore#//BuildFile"/>
+    <genClasses ecoreClass="rosmetamodel.ecore#//CMakeLists">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//CMakeLists/cmakeMinimumRequired"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//XMLPackage">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//XMLPackage/format"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSSPackage">
+      <genFeatures property="None" notify="false" createChild="false" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSSPackage/workspace"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSSPackage/nodes"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSSPackage/dataStructures"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSSPackage/dependencies"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSSPackage/buildFiles"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//ROSSPackage/version"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//ROSSPackage/maintainer"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//ROSSPackage/license"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSMetaPackage">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSMetaPackage/groupedPackages"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSWorkspace">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSWorkspace/packages"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSWorkspace/repositories"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//Repository">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//Repository/url"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//Repository/version"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//Repository/submodules"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//Repository/packages"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//Repository/groupOfPackages"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//GroupOfPackages">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//GroupOfPackages/packages"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSNamespace">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNamespace/components"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNamespace/connections"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNamespace/childNamespaces"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNamespace/parameters"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="rosmetamodel.ecore#//RunningSystemComponent">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//RunningSystemComponent/namespace"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSNode">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNode/package"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNode/publishers"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNode/subscribers"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNode/serviceServers"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNode/serviceClients"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNode/actionServers"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNode/actionClients"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNode/parameters"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNode/nodelets"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNode/componentContainers"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSNodelet">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNodelet/publishers"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNodelet/subscribers"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNodelet/serviceServers"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSNodelet/serviceClients"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSComponentContainer"/>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSMaster"/>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSOUT"/>
+    <genClasses ecoreClass="rosmetamodel.ecore#//MicroROSNode"/>
+    <genClasses image="false" ecoreClass="rosmetamodel.ecore#//ROSConnection">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSConnection/namespace"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSTopicConnection">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSTopicConnection/messageType"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSTopicConnection/publishers"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSTopicConnection/subscribers"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSServiceConnection">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSServiceConnection/serviceType"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSServiceConnection/server"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSServiceConnection/clients"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSActionConnection">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSActionConnection/actionType"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSActionConnection/server"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSActionConnection/clients"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//Hardware">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//Hardware/type"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute rosmetamodel.ecore#//Hardware/model"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//System">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//System/components"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//System/subsystems"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//System/hardware"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//System/namespaces"/>
+    </genClasses>
+    <genClasses ecoreClass="rosmetamodel.ecore#//CommunicationChannel"/>
+    <genClasses ecoreClass="rosmetamodel.ecore#//ROSModel">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSModel/workspaces"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSModel/systems"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSModel/namespaces"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSModel/topics"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSModel/services"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference rosmetamodel.ecore#//ROSModel/actions"/>
+    </genClasses>
+  </genPackages>
+</genmodel:GenModel>

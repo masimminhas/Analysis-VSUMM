@@ -1,0 +1,121 @@
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import sysml.SysmlFactory
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fmea" as fmea
+import "http://vitruv.tools/methodologisttemplate/sysml" as sysml
+
+reactions: raaml2sysml
+in reaction to changes in fmea
+execute actions in sysml
+
+
+// FMEA Item -> SysML Block
+reaction FMEAItemInsertedAsRoot {
+    after element fmea::FMEAItem inserted as root
+    call handleNewFMEAItem(newValue)
+}
+
+routine handleNewFMEAItem(fmea::FMEAItem fmeaItem) {
+    update {
+        println("New FMEA Item added. Executing RAAML to SysML reaction.")
+        println(">>> RAAML2SYSML: handleNewFMEAItem called for: " + fmeaItem.name)
+        val String userMsg = "A new FMEA Item was created. Do you wish to create a corresponding SysML Block for the architecture?"
+        val String[] selections = #[
+            "Create a corresponding SysML Block.",
+            "Do not create a corresponding element."
+        ]
+        
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(WindowModality.MODAL).startInteraction()
+        
+        switch (selected) {
+            case 0: createSysmlBlockFromFMEA(fmeaItem)
+        }
+    }
+}
+
+routine createSysmlBlockFromFMEA(fmea::FMEAItem fmeaItem) {
+    match {
+        require absence of sysml::Block corresponding to fmeaItem
+    }
+    create {
+        val sysmlBlock = new sysml::Block
+    }
+    update {
+        println("Adding SysML Block for: " + fmeaItem.name)
+        sysmlBlock.name = fmeaItem.name
+        persistProjectRelative(fmeaItem, sysmlBlock, "example.sysml")
+        addCorrespondenceBetween(fmeaItem, sysmlBlock)
+    }
+}
+
+// AEB SCENARIO: High RPN -> SysML Redundancy
+reaction FMEARiskUpdated {
+    after element fmea::RPNCalculation inserted in fmea::FMEAItem[rpnCalculation]
+    call mitigateHighRisk(affectedEObject, newValue)
+}
+
+routine mitigateHighRisk(fmea::FMEAItem fmeaItem, fmea::RPNCalculation rpnCalc) {
+    match {
+        val sysmlBlock = retrieve sysml::Block corresponding to fmeaItem
+    }
+    update {
+        val rpn = rpnCalc.SEV * rpnCalc.OCC * rpnCalc.DET
+        println(">>> FMEA Risk Assessed for: " + fmeaItem.name + " | RPN: " + rpn)
+
+        if (rpn >= 100) {
+            println(">>> CRITICAL RISK DETECTED. Upgrading ASIL to D and adding redundancy port...")
+            val asilTag = SysmlFactory.eINSTANCE.createValueProperty()
+            asilTag.name = "ASIL_D"
+            sysmlBlock.values.add(asilTag)
+
+            val redundancyPort = SysmlFactory.eINSTANCE.createValueProperty()
+            redundancyPort.name = "redundancyCheckPort"
+            sysmlBlock.values.add(redundancyPort)
+        }
+        applySevOccDesignHints(rpnCalc)
+    }
+}
+
+// =====================================================================
+// CPR: High SEV / OCC -> SysML architecture hints (not only DET / RPN)
+// Thresholds: SEV >= 9 -> redundant channel; OCC >= 8 -> occurrence monitoring
+// =====================================================================
+
+reaction FmeaSevUpdatedForSysml {
+    after attribute replaced at fmea::RPNCalculation[SEV]
+    call applySevOccDesignHints(affectedEObject)
+}
+
+reaction FmeaOccUpdatedForSysml {
+    after attribute replaced at fmea::RPNCalculation[OCC]
+    call applySevOccDesignHints(affectedEObject)
+}
+
+routine applySevOccDesignHints(fmea::RPNCalculation rpnCalc) {
+    match {
+        val sysmlBlock = retrieve sysml::Block corresponding to rpnCalc.eContainer
+    }
+    update {
+        val sev = rpnCalc.SEV
+        val occ = rpnCalc.OCC
+        println(">>> FMEA SEV/OCC design hints | SEV=" + sev + " OCC=" + occ)
+
+        if (sev >= 9.0) {
+            val hasSevHint = sysmlBlock.values.exists[it.name == "requires_redundant_channel"]
+            if (!hasSevHint) {
+                val vp = SysmlFactory.eINSTANCE.createValueProperty()
+                vp.name = "requires_redundant_channel"
+                sysmlBlock.values.add(vp)
+            }
+        }
+        if (occ >= 8.0) {
+            val hasOccHint = sysmlBlock.values.exists[it.name == "high_occurrence_monitoring"]
+            if (!hasOccHint) {
+                val vp = SysmlFactory.eINSTANCE.createValueProperty()
+                vp.name = "high_occurrence_monitoring"
+                sysmlBlock.values.add(vp)
+            }
+        }
+    }
+}

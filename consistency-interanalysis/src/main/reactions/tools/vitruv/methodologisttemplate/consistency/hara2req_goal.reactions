@@ -1,0 +1,100 @@
+
+import java.io.File;
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/hara" as hara
+import "http://edu.kit.sdq/dsis/metamodels/raaml/req" as req
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fta" as fta
+
+reactions: hara2reqGoal
+in reaction to changes in hara
+execute actions in req
+
+// =====================================================================
+// HARA ASIL assignment -> requirements safety goal
+//
+// ISO 26262-3 (7.4.2): every hazardous event rated above QM gets a safety
+// goal that carries the event's ASIL, and the functional safety
+// requirements derived from the goal inherit that ASIL (ISO 26262-3 7.4.2.8 a),
+// 26262-9 5.2). The assignment and the goal share the name (SG_...), so a
+// goal the engineer already wrote in the requirements model is merged by
+// name in the case file. The ASIL on the goal flows down the derivation
+// chain through the req-internal reqCompute rule set (parentRequirement
+// links); decomposition edges (ASILDecompose) are excluded from that
+// inheritance on purpose.
+//
+// The goal is also linked to the FTA top event of the same assignment
+// (created by hara2ftaHazard), which is what the FTA-to-requirement verdict
+// in fta2reqCompute needs to find its requirement.
+// =====================================================================
+
+reaction ASILAssignmentCreatedForReq {
+    after element hara::ASILAssignment inserted as root
+    call createSafetyGoalForASIL(newValue)
+}
+
+routine createSafetyGoalForASIL(hara::ASILAssignment asil) {
+    match {
+        require absence of req::SafetyGoal corresponding to asil
+    }
+    create {
+        val goal = new req::SafetyGoal
+    }
+    update {
+        println(">>> [HARA->REQ] Creating SafetyGoal for ASIL assignment: " + asil.name + " (ASIL " + asil.ASIL + ")")
+        goal.name = asil.name
+        goal.text = "Safety goal for " + asil.name
+            + (if (asil.description === null || asil.description.isEmpty) "" else ": " + asil.description)
+        goal.type = "SafetyGoal"
+        goal.priority = "high"
+        goal.status = "proposed"
+        goal.ASIL = asil.ASIL
+        persistProjectRelative(asil, goal, new File("").toString() + "interanalysis.req")
+        addCorrespondenceBetween(asil, goal)
+        linkSafetyGoalToTopEvent(asil, goal)
+    }
+}
+
+routine linkSafetyGoalToTopEvent(hara::ASILAssignment asil, req::SafetyGoal goal) {
+    match {
+        val topEvent = retrieve fta::TopEvent corresponding to asil
+        require absence of req::SafetyGoal corresponding to topEvent
+    }
+    update {
+        addCorrespondenceBetween(topEvent, goal)
+        println(">>> [HARA->REQ] Linked safety goal '" + goal.name + "' to top event '" + topEvent.name + "'")
+    }
+}
+
+// ASIL raised or lowered -> the safety goal follows; reqCompute carries it
+// on to the derived requirements.
+reaction ASILLevelChangedForReq {
+    after attribute replaced at hara::ASILAssignment[ASIL]
+    call updateSafetyGoalASIL(affectedEObject)
+}
+
+routine updateSafetyGoalASIL(hara::ASILAssignment asil) {
+    match {
+        val goal = retrieve req::SafetyGoal corresponding to asil
+    }
+    update {
+        goal.ASIL = asil.ASIL
+        println(">>> [HARA->REQ] ASIL " + asil.ASIL + " on safety goal '" + goal.name + "'")
+    }
+}
+
+// Deletion mirrors creation (same pattern as the other delete rules).
+reaction ASILAssignmentDeletedForReq {
+    after element hara::ASILAssignment deleted
+    call deleteSafetyGoalForASIL(affectedEObject)
+}
+
+routine deleteSafetyGoalForASIL(hara::ASILAssignment asil) {
+    match {
+        val goal = retrieve req::SafetyGoal corresponding to asil
+    }
+    update {
+        println(">>> [HARA->REQ] Deleting SafetyGoal of removed ASIL assignment: " + asil.name)
+        removeObject(goal)
+        removeCorrespondenceBetween(goal, asil)
+    }
+}

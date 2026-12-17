@@ -1,0 +1,77 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://edu.kit.sdq/dsis/metamodels/raaml/stpa" as stpa
+import "http://edu.kit.sdq/dsis/metamodels/raaml/fmea" as fmea
+
+reactions: stpa2fmeaUCA
+in reaction to changes in stpa
+execute actions in fmea
+
+// =====================================================================
+// STPA UndesiredControlAction -> FMEA Item
+// An STPA UCA frequently corresponds to one or more FMEA failure modes:
+// same physical phenomenon, different analytical viewpoint. This reaction
+// is the symmetric counterpart of fmea2stpa_failuremode and closes the
+// analysis-to-analysis bridge between control-theoretic and component-level
+// failure analyses. The unsafeType is carried into the FMEA item description
+// so the engineer can refine the failure mode/cause/effect classification.
+// =====================================================================
+
+reaction UCACreatedForFmea {
+    after element stpa::UndesiredControlAction inserted as root
+    call handleUCAForFmea(newValue)
+}
+
+routine handleUCAForFmea(stpa::UndesiredControlAction uca) {
+    match {
+        require absence of fmea::FMEAItem corresponding to uca
+    }
+    update {
+        val String userMsg = "STPA UCA '" + uca.name + "' (unsafeType=" + uca.unsafeType + ") created. Create a candidate FMEA Item for component-level analysis?"
+        val String[] selections = #[
+            "Create FMEA Item with this UCA as a candidate failure mode.",
+            "Do not create FMEA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        if (selected == 0) {
+            createFmeaItemForUCA(uca)
+        }
+    }
+}
+
+routine createFmeaItemForUCA(stpa::UndesiredControlAction uca) {
+    match {
+        require absence of fmea::FMEAItem corresponding to uca
+    }
+    create {
+        val item = new fmea::FMEAItem
+    }
+    update {
+        println(">>> [STPA→FMEA] Creating FMEAItem for UCA: " + uca.name)
+        item.name = uca.name + "_FMEA"
+        item.description = "FMEA candidate derived from STPA UCA '" + uca.name + "' [unsafeType=" + uca.unsafeType + "] - engineer to refine severity, occurrence, detection"
+        // Leave severity/occurrence/detection at their defaults; RPN follows.
+        // The engineer fills these in via the FMEA view; the change will then
+        // fire fmea_compute (RPN) and fmea2gsn (goal status).
+        persistProjectRelative(uca, item, new File("").toString() + "interanalysis.fmea")
+        addCorrespondenceBetween(uca, item)
+    }
+}
+
+reaction UCATypeChangedForFmea {
+    after attribute replaced at stpa::UndesiredControlAction[unsafeType]
+    call updateFmeaForUCAType(affectedEObject)
+}
+
+routine updateFmeaForUCAType(stpa::UndesiredControlAction uca) {
+    match {
+        val item = retrieve fmea::FMEAItem corresponding to uca
+    }
+    update {
+        println(">>> [STPA→FMEA] UCA reclassified: " + uca.name + " → " + uca.unsafeType)
+        item.description = "FMEA candidate derived from STPA UCA '" + uca.name + "' [unsafeType=" + uca.unsafeType + "] - engineer to refine"
+    }
+}

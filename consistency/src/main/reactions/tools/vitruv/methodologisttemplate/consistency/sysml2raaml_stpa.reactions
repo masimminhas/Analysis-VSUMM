@@ -1,0 +1,296 @@
+
+import java.io.File;
+import tools.vitruv.change.interaction.UserInteractionOptions.WindowModality
+
+import "http://vitruv.tools/methodologisttemplate/sysml" as sysml
+import "http://edu.kit.sdq/dsis/metamodels/raaml/stpa" as stpa
+
+reactions: sysml2raamlStpa
+in reaction to changes in sysml
+execute actions in stpa
+
+// =====================================================================
+// Scenario 4: SysML Block <-> STPA Controller/Sensor/Actuator/Process
+// =====================================================================
+
+reaction BlockInsertedForStpa {
+    after element sysml::Block inserted as root
+    call handleBlockForStpa(newValue)
+}
+
+routine handleBlockForStpa(sysml::Block block) {
+    match {
+        require absence of stpa::Controller corresponding to block
+        require absence of stpa::Sensor corresponding to block
+        require absence of stpa::Actuator corresponding to block
+        require absence of stpa::ControlledProcess corresponding to block
+    }
+    update {
+        println(">>> New SysML Block for STPA analysis: " + block.name)
+        val String userMsg = "A new SysML Block '" + block.name + "' was created. What STPA role does it play?"
+        val String[] selections = #[
+            "Create a corresponding STPA Controller.",
+            "Create a corresponding STPA Sensor.",
+            "Create a corresponding STPA Actuator.",
+            "Create a corresponding STPA ControlledProcess.",
+            "Do not create a corresponding STPA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        switch (selected) {
+            case 0: createController(block)
+            case 1: createSensor(block)
+            case 2: createActuator(block)
+            case 3: createControlledProcess(block)
+        }
+    }
+}
+
+routine createController(sysml::Block block) {
+    match {
+        require absence of stpa::Controller corresponding to block
+    }
+    create {
+        val controller = new stpa::Controller
+    }
+    update {
+        println(">>> Creating STPA Controller for Block: " + block.name)
+        controller.name = block.name
+        controller.description = "STPA Controller derived from SysML Block " + block.name
+        persistProjectRelative(block, controller, new File("").toString() + "example_stpa.raaml")
+        addCorrespondenceBetween(block, controller)
+    }
+}
+
+routine createSensor(sysml::Block block) {
+    match {
+        require absence of stpa::Sensor corresponding to block
+    }
+    create {
+        val sensor = new stpa::Sensor
+    }
+    update {
+        println(">>> Creating STPA Sensor for Block: " + block.name)
+        sensor.name = block.name
+        sensor.description = "STPA Sensor derived from SysML Block " + block.name
+        persistProjectRelative(block, sensor, new File("").toString() + "example_stpa.raaml")
+        addCorrespondenceBetween(block, sensor)
+    }
+}
+
+routine createActuator(sysml::Block block) {
+    match {
+        require absence of stpa::Actuator corresponding to block
+    }
+    create {
+        val actuator = new stpa::Actuator
+    }
+    update {
+        println(">>> Creating STPA Actuator for Block: " + block.name)
+        actuator.name = block.name
+        actuator.description = "STPA Actuator derived from SysML Block " + block.name
+        persistProjectRelative(block, actuator, new File("").toString() + "example_stpa.raaml")
+        addCorrespondenceBetween(block, actuator)
+    }
+}
+
+routine createControlledProcess(sysml::Block block) {
+    match {
+        require absence of stpa::ControlledProcess corresponding to block
+    }
+    create {
+        val process = new stpa::ControlledProcess
+    }
+    update {
+        println(">>> Creating STPA ControlledProcess for Block: " + block.name)
+        process.name = block.name
+        process.description = "STPA ControlledProcess derived from SysML Block " + block.name
+        persistProjectRelative(block, process, new File("").toString() + "example_stpa.raaml")
+        addCorrespondenceBetween(block, process)
+    }
+}
+
+// Scenario 4: Block rename -> rename STPA element
+reaction BlockRenamedForStpa {
+    after attribute replaced at sysml::Block[name]
+    call dispatchStpaRename(affectedEObject)
+}
+
+routine dispatchStpaRename(sysml::Block block) {
+    update {
+        renameStpaControllerOnly(block)
+        renameStpaSensorOnly(block)
+        renameStpaActuatorOnly(block)
+        renameStpaProcessOnly(block)
+    }
+}
+
+routine renameStpaControllerOnly(sysml::Block block) {
+    match {
+        val controller = retrieve stpa::Controller corresponding to block
+    }
+    update {
+        println(">>> Renaming STPA Controller to: " + block.name)
+        controller.name = block.name
+    }
+}
+
+routine renameStpaSensorOnly(sysml::Block block) {
+    match {
+        val sensor = retrieve stpa::Sensor corresponding to block
+    }
+    update {
+        println(">>> Renaming STPA Sensor to: " + block.name)
+        sensor.name = block.name
+    }
+}
+
+routine renameStpaActuatorOnly(sysml::Block block) {
+    match {
+        val actuator = retrieve stpa::Actuator corresponding to block
+    }
+    update {
+        println(">>> Renaming STPA Actuator to: " + block.name)
+        actuator.name = block.name
+    }
+}
+
+routine renameStpaProcessOnly(sysml::Block block) {
+    match {
+        val process = retrieve stpa::ControlledProcess corresponding to block
+    }
+    update {
+        println(">>> Renaming STPA ControlledProcess to: " + block.name)
+        process.name = block.name
+    }
+}
+
+// =====================================================================
+// Scenario 5: SysML Connector/ItemFlow <-> STPA ControlAction
+// =====================================================================
+
+reaction ConnectorInsertedForStpa {
+    after element sysml::Connector inserted in sysml::Block[connectors]
+    call handleConnectorForControlAction(affectedEObject, newValue)
+}
+
+routine handleConnectorForControlAction(sysml::Block block, sysml::Connector connector) {
+    match {
+        require absence of stpa::ControlAction corresponding to connector
+    }
+    update {
+        val String userMsg = "A Connector '" + connector.name + "' was added. Does it represent an STPA Control Action or Feedback path?"
+        val String[] selections = #[
+            "Create a corresponding STPA ControlAction.",
+            "Create a corresponding STPA Feedback.",
+            "Do not create a corresponding STPA element."
+        ]
+        val selected = userInteractor.singleSelectionDialogBuilder.message(userMsg).choices(selections).windowModality(
+            WindowModality.MODAL).startInteraction()
+        switch (selected) {
+            case 0: createControlAction(connector)
+            case 1: createFeedback(connector)
+        }
+    }
+}
+
+routine createControlAction(sysml::Connector connector) {
+    match {
+        require absence of stpa::ControlAction corresponding to connector
+    }
+    create {
+        val controlAction = new stpa::ControlAction
+    }
+    update {
+        println(">>> Creating STPA ControlAction for Connector: " + connector.name)
+        controlAction.name = connector.name
+        controlAction.description = "Control action derived from SysML Connector " + connector.name
+        persistProjectRelative(connector, controlAction, new File("").toString() + "example_stpa.raaml")
+        addCorrespondenceBetween(connector, controlAction)
+    }
+}
+
+routine createFeedback(sysml::Connector connector) {
+    match {
+        require absence of stpa::Feedback corresponding to connector
+    }
+    create {
+        val feedback = new stpa::Feedback
+    }
+    update {
+        println(">>> Creating STPA Feedback for Connector: " + connector.name)
+        feedback.name = connector.name
+        feedback.description = "Feedback path derived from SysML Connector " + connector.name
+        persistProjectRelative(connector, feedback, new File("").toString() + "example_stpa.raaml")
+        addCorrespondenceBetween(connector, feedback)
+    }
+}
+
+// ---------------------------------------------------------------------
+// Deletion (AIR6110 case study, Phase B extension): mirrors the creation
+// rule above. Deleting the source element deletes its corresponding element.
+// ---------------------------------------------------------------------
+
+reaction BlockDeletedForStpaController {
+    after element sysml::Block deleted
+    call deleteControllerOfBlock(affectedEObject)
+}
+
+routine deleteControllerOfBlock(sysml::Block source) {
+    match {
+        val controller = retrieve stpa::Controller corresponding to source
+    }
+    update {
+        println(">>> [SysML->STPA] Deleting " + controller.name)
+        removeObject(controller)
+        removeCorrespondenceBetween(controller, source)
+    }
+}
+
+reaction BlockDeletedForStpaSensor {
+    after element sysml::Block deleted
+    call deleteSensorOfBlock(affectedEObject)
+}
+
+routine deleteSensorOfBlock(sysml::Block source) {
+    match {
+        val sensor = retrieve stpa::Sensor corresponding to source
+    }
+    update {
+        println(">>> [SysML->STPA] Deleting " + sensor.name)
+        removeObject(sensor)
+        removeCorrespondenceBetween(sensor, source)
+    }
+}
+
+reaction BlockDeletedForStpaActuator {
+    after element sysml::Block deleted
+    call deleteActuatorOfBlock(affectedEObject)
+}
+
+routine deleteActuatorOfBlock(sysml::Block source) {
+    match {
+        val actuator = retrieve stpa::Actuator corresponding to source
+    }
+    update {
+        println(">>> [SysML->STPA] Deleting " + actuator.name)
+        removeObject(actuator)
+        removeCorrespondenceBetween(actuator, source)
+    }
+}
+
+reaction BlockDeletedForStpaProcess {
+    after element sysml::Block deleted
+    call deleteProcessOfBlock(affectedEObject)
+}
+
+routine deleteProcessOfBlock(sysml::Block source) {
+    match {
+        val process = retrieve stpa::ControlledProcess corresponding to source
+    }
+    update {
+        println(">>> [SysML->STPA] Deleting " + process.name)
+        removeObject(process)
+        removeCorrespondenceBetween(process, source)
+    }
+}

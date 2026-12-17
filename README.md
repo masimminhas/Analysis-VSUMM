@@ -1,4 +1,4 @@
-# Analysis V-SUM
+# Analysis V-SUMM
 
 This repository contains the foundational artifact of the Analysis V-SUM approach: the metamodels of a set of safety and requirements analyses, and the Vitruvius consistency-preservation rules that keep them consistent with each other and with architecture models. It follows the structure of the Methodologist Template (Ecore models in `model`, Reactions in `consistency*`) and builds on its own, without the template's example `viewtype` and `vsum` modules.
 
